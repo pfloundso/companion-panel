@@ -27,11 +27,24 @@
     padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
-  main { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
-  .grid { display: grid; gap: 6px; align-self: center; grid-template-rows: repeat(var(--rows, 1), var(--cell, 100px)); }
-  .w { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  main { width: 100%; max-width: none; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+  .sections { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
+  .sections[hidden] { display: none; }
+  .sections button { border: 1px solid var(--line); background: var(--key); color: var(--text); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  .sections button.active { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
+  .section-title { width: 100%; margin: 0; color: var(--text); font-size: clamp(18px, 4vw, 24px); text-align: center; }
+  .grid { display: grid; gap: 1.5px; align-self: center; grid-template-rows: repeat(var(--rows, 1), var(--cell-h, 100px)); position: relative; }
+  .w { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .w { z-index: 1; }
+  .group-frame { position: absolute; z-index: 0; border: 2px solid var(--line); border-radius: 12px; pointer-events: none; }
+  .group-frame .group-title { position: absolute; z-index: 2; left: 50%; top: 0; transform: translate(-50%, -50%); max-width: calc(100% - 18px); padding: 2px 10px; border-radius: 8px; background: var(--bg); color: var(--text); font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grid.edit .group-frame { pointer-events: auto; cursor: grab; touch-action: none; }
+  .grid.edit .group-frame.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .w.button, .w.popup { padding: clamp(4px, 8%, 14px); }
   .w.button { display: block; }
   .w.fader { padding: 0 4px; }
+  .w.text { justify-content: center; text-align: center; }
+  .text-content { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 2px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(10px, 2.4vw, 16px); line-height: 1.2; }
   .w.off { opacity: .35; }
   .key {
     width: 100%; height: 100%; border: 3px solid var(--line); position: relative;
@@ -41,7 +54,7 @@
     padding: 2px; cursor: pointer; touch-action: none; overflow: hidden;
   }
   .key.down { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
-  .key canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; scale:1.01; }
+  .key canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
   .key.bmp canvas { display: block; }
   .key.bmp .t { display: none; }
   .key.bmp.down canvas { filter: brightness(1.5); }
@@ -60,12 +73,9 @@
   .ico { --ico: 36px; flex: none; width: var(--ico); height: var(--ico); border-radius: 8px; overflow: hidden; background: var(--key); }
   .ico[hidden] { display: none; }
   .ico canvas { display: block; width: 100%; height: 100%; }
-  .val { font-variant-numeric: tabular-nums; font-size: 22px; }
-  .name { color: var(--dim); font-size: 14px; padding: 8px 12px; border-radius: 8px; cursor: pointer; touch-action: none; min-height: 44px; }
-  .name.down { color: var(--accent); }
-  .pager { margin-top: auto; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 10px; }
-  .pager button { height: 48px; border: 1px solid var(--line); background: var(--key); color: var(--text); font-size: 24px; cursor: pointer; touch-action: manipulation; }
-  .pager button:active { background: var(--accent); color: #1b1e23; }
+  .fader-label { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; color: var(--dim); font-size: 14px; line-height: 18px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fader-label[hidden] { display: none; }
+  .val { font-variant-numeric: tabular-nums; font-size: 16px; }
   .status { text-align: center; color: var(--dim); font-size: 13px; min-height: 18px; }
   .status.err { color: var(--accent); }
   html, body { overscroll-behavior: none; }
@@ -77,13 +87,26 @@
   body.kiosk .ed, body.editing .ed { display: none; }
   #tools { display: flex; flex-direction: column; gap: 8px; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--dim); }
-  .bar button, .bar input, .bar select { background: var(--key); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
+  .bar button, .bar input, .bar select, .bar textarea { background: var(--key); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
+  .bar textarea { min-width: 180px; min-height: 54px; resize: vertical; }
   .bar input[type=number] { width: 58px; }
   .bar .pri { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
-  .grid.edit { background: conic-gradient(from 90deg at 1px 1px, transparent 90deg, var(--line) 0) 0 0 / calc(var(--cell) + 6px) calc(var(--cell) + 6px); }
+  .grid.edit { background: conic-gradient(from 90deg at 1px 1px, transparent 90deg, var(--line) 0) 0 0 / calc(var(--cell-w) + 1.5px) calc(var(--cell-h) + 1.5px); }
   .edit .w { outline: 1px dashed var(--line); outline-offset: 2px; cursor: grab; touch-action: none; }
   .edit .w > * { pointer-events: none; }
+  .edit .w > .resize-handle { pointer-events: auto; }
   .edit .w.sel { outline: 2px solid var(--accent); }
+  .resize-handle { position: absolute; z-index: 4; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 0; background: transparent; touch-action: none; }
+  .resize-handle.n, .resize-handle.s { left: 50%; transform: translateX(-50%); width: 24px; height: 14px; cursor: ns-resize; }
+  .resize-handle.n { top: -7px; }
+  .resize-handle.s { bottom: -7px; }
+  .resize-handle.e, .resize-handle.w { top: 50%; transform: translateY(-50%); width: 14px; height: 24px; cursor: ew-resize; }
+  .resize-handle.e { right: -7px; }
+  .resize-handle.w { left: -7px; }
+  .resize-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+  .resize-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+  .resize-handle.se { right: -7px; bottom: -7px; cursor: nwse-resize; }
+  .resize-handle.sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
   /* Popups */
   .w.popup { display: block; }
   .key.pop::after { content: ""; position: absolute; right: 5px; bottom: 5px; border: 5px solid transparent; border-right-color: var(--dim); border-bottom-color: var(--dim); pointer-events: none; }
@@ -95,37 +118,86 @@
   #pop .ttl { padding-left: 4px; }
   #pop .head button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--key); color: var(--text); font-size: 18px; cursor: pointer; }
   #pop .grid { align-self: center; }
+  #fader-dialog { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 12, 15, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #fader-dialog[hidden] { display: none; }
+  #fader-dialog .sheet { width: min(440px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  #fader-dialog .head { display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 18px; }
+  #fader-dialog .head button, #fader-dialog .actions button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--key); color: var(--text); font: inherit; }
+  #fader-dialog label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--dim); }
+  #fader-dialog .hint { margin: -6px 0 0; color: var(--dim); font-size: 12px; }
+  #fader-dialog input:not([type=checkbox]) { min-width: 0; width: 58%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--key); color: var(--text); font: inherit; }
+  #fader-dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  #fader-dialog .actions .pri { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
+  #button-picker { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 12, 15, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #button-picker[hidden] { display: none; }
+  #button-picker .sheet { width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  #button-picker .head, #button-picker .pick-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #button-picker .current-page { color: var(--dim); font-size: 13px; }
+  #button-picker button:not(.key) { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--key); color: var(--text); font: inherit; }
+  #button-picker .pick-scroll { overflow: auto; max-width: calc(100vw - 64px); max-height: 65vh; }
+  #button-picker .pick-grid { display: grid; grid-template-columns: repeat(var(--pick-cols, 4), 64px); grid-auto-rows: 64px; gap: 6px; width: max-content; }
+  #button-picker .pick-grid .key { width: 64px; height: 64px; margin: 0; }
+  #button-picker .pick-grid .key.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
 </style>
 </head>
 <body>
 <main>
   <div id="tools"></div>
+  <div class="sections" id="sections"></div>
+  <div class="status" id="status">Verbinde …</div>
   <div class="grid" id="grid"></div>
-  <div class="pager" id="pager">
-    <button id="prev" aria-label="Vorherige Seite">‹</button>
-    <div class="status" id="status">Verbinde …</div>
-    <button id="next" aria-label="Nächste Seite">›</button>
-  </div>
 </main>
 <div id="pop" hidden><div class="sheet"><div class="head"><span class="ttl" id="poptitle"></span><button id="popx" aria-label="Schließen">✕</button></div><div class="grid" id="popgrid"></div></div></div>
+<div id="fader-dialog" hidden>
+  <form class="sheet" id="fader-form">
+    <div class="head"><span>Fader-Einstellungen</span><button type="button" id="fader-close" aria-label="Schließen">✕</button></div>
+    <label>Beschriftung <input id="fader-label" type="text" maxlength="32"></label>
+    <label>Companion-Variable <input id="fader-variable" type="text" required placeholder="$(x32:ch01_level)"></label>
+    <p class="hint">Format: $(Verbindungsname:Variable) oder $(custom:Name). Companion-HTTP-API muss aktiviert sein.</p>
+    <label>Minimum <input id="fader-min" type="number" step="any" required></label>
+    <label>Maximum <input id="fader-max" type="number" step="any" required></label>
+    <label>Schrittweite <input id="fader-step" type="number" min="0.0001" step="any" required></label>
+    <label><span>Icon über dem Slider anzeigen</span><input id="fader-icon" type="checkbox"></label>
+    <div class="actions"><button type="button" id="fader-cancel">Abbrechen</button><button type="submit" class="pri">Übernehmen</button></div>
+  </form>
+</div>
+<div id="button-picker" hidden>
+  <div class="sheet">
+    <div class="head"><strong>Companion-Button auswählen</strong><button type="button" id="picker-close" aria-label="Schließen">✕</button></div>
+    <div class="current-page">Vorschau der aktuell aktiven Companion-Seite</div>
+    <div class="pick-nav" id="picker-actions">
+      <button type="button" id="picker-none" hidden>Keine Taste</button>
+    </div>
+    <div class="pick-scroll"><div class="pick-grid" id="pickgrid"></div></div>
+  </div>
+</div>
 <button class="fs" id="fs" aria-label="Vollbild" hidden>⛶</button>
 <button class="ed" id="ed" aria-label="Layout bearbeiten">✎</button>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
 const $ = (id) => document.getElementById(id);
-const net = { online: null, page: null, lost: false };
-const GAP = 6;
-let layout = { cols: 4, rows: 4, widgets: [], popups: {} }, keys = [], surfaceCols = 4, CELL = 100;
-let editing = false, draft = null, sel = -1, W = [], PW = [];
-let editId = 'main';  // im Editor: 'main' oder Popup-ID (p1, p2, ...)
+const net = { online: null, lost: false };
+const GAP = 1.5;
+const FRAME_SIDE = 8, FRAME_TOP = 28, FRAME_BOTTOM = 8;
+let layout = { cols: 16, rows: 16, gridScale: 4, widgets: [], popups: {} }, keys = [], surfaceCols = 4, CELL_W = 25, CELL_H = 25;
+let variableValues = {}, variableErrors = {};
+let pickerTarget = null, pickerKeys = [];
+let editing = false, draft = null, sel = -1, selFrame = -1, W = [], PW = [];
+let editId = 'main';  // im Editor: Bereich-ID (s1, s2, ...) oder Popup-ID (p1, p2, ...)
+let activeSection = 's1';
 const popStack = [];  // geöffnete Popups, das oberste zuletzt
-const tgt = () => (editId === 'main' ? draft : draft.popups[editId]); // das Raster, das gerade bearbeitet wird
-const cur = () => (editing ? tgt() : layout);
+const sectionsOf = (l) => (l.sections && l.sections.length ? l.sections : [{ id: 's1', title: 'Hauptlayout', ...l }]);
+const sectionById = (l, id) => sectionsOf(l).find((s) => s.id === id) || sectionsOf(l)[0];
+const tgt = () => {
+  if (draft.popups && draft.popups[editId]) return draft.popups[editId];
+  return sectionById(draft, editId);
+};
+const cur = () => (editing ? tgt() : sectionById(layout, activeSection));
 const popsOf = () => (editing ? draft : layout).popups || {};
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Fader-Text auf dem Encoder-Button:  Label|min|max|step|wert   z. B.  Vox|-90|10|0.5|$(x32:ch01_level)
+// Legacy-Fader-Text aus Layouts vor den eigenen Fader-Einstellungen.
 const num = (x) => { const n = parseFloat(String(x).trim().replace(',', '.')); return Number.isNaN(n) ? null : n; };
 function parseFader(text) {
   const p = (text || '').split('|').map((s) => s.trim());
@@ -134,7 +206,7 @@ function parseFader(text) {
   if (min === null || max === null || max <= min) return null;
   let value = num(p[4]);
   if (value === null && /∞|oo|inf/i.test(p[4])) value = min; // "-oo" = ganz unten
-  return { label: p[0], min, max, step: num(p[3]) || (max - min) / 100, value };
+  return { label: p[0], min, max, step: num(p[3]) || (max - min) / 100, value, rawValue: p[4] };
 }
 
 const CLEAR_BLACK = true; // Tasten mit schwarzem Hintergrund durchsichtig darstellen (false = wie in Companion)
@@ -191,6 +263,13 @@ function popupWidget(d, el) {
   return { type: 'popup', b };
 }
 
+function textWidget(d, el) {
+  const text = document.createElement('div');
+  text.className = 'text-content';
+  el.appendChild(text);
+  return { type: 'text', text };
+}
+
 function draw(s, v) {
   const p = Math.min(100, Math.max(0, (v - s.f.min) / (s.f.max - s.f.min) * 100));
   s.fill.style.height = `calc((100% - var(--ball)) * ${p / 100})`;
@@ -198,14 +277,16 @@ function draw(s, v) {
   s.val.textContent = Math.round(v * 100) / 100;
 }
 function show(s) {
+  if (s.error) { s.fill.style.height = '0'; s.cap.style.bottom = '0'; s.val.textContent = '!'; s.val.title = s.error; return; }
+  s.val.removeAttribute('title');
   if (!s.f || s.v === null) { s.fill.style.height = '0'; s.cap.style.bottom = '0'; s.val.textContent = '–'; }
   else draw(s, s.v);
 }
 
 function faderWidget(d, el) {
-  el.innerHTML = '<div class="ico" hidden><canvas></canvas></div><div class="track"><div class="fill"></div><div class="cap"></div></div><div class="val">–</div><div class="name"></div>';
+  el.innerHTML = '<div class="val">–</div><div class="track"><div class="fill"></div><div class="cap"></div></div><div class="ico" hidden><canvas></canvas></div><div class="fader-label" hidden></div>';
   const q = (c) => el.querySelector(c);
-  const s = { type: 'fader', ico: q('.ico'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), name: q('.name'), f: null, v: null, sent: 0, dragging: false, hold: 0 };
+  const s = { type: 'fader', ico: q('.ico'), label: q('.fader-label'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), f: null, v: null, error: '', sent: 0, dragging: false, hold: 0 };
   const fromEvent = (e) => {
     const r = s.track.getBoundingClientRect();
     const pad = (parseFloat(getComputedStyle(s.track).getPropertyValue('--ball')) || 26) / 2; // Kugelmitte läuft zwischen den Enden
@@ -216,6 +297,7 @@ function faderWidget(d, el) {
   };
   const move = (e) => {
     const v = fromEvent(e);
+    s.v = v;
     draw(s, v);
     const n = Math.round((v - s.sent) / s.f.step);
     if (n) { s.sent += n * s.f.step; socket.emit('rotate', { k: d.key, clicks: n }); }
@@ -233,15 +315,11 @@ function faderWidget(d, el) {
   };
   s.track.addEventListener('pointerup', end);
   s.track.addEventListener('pointercancel', end);
-  const press = (action) => socket.emit('press', { k: d.key, action });
-  s.name.addEventListener('pointerdown', (e) => { if (editing) return; s.name.setPointerCapture(e.pointerId); s.name.classList.add('down'); press('down'); });
-  const nameUp = () => { if (s.name.classList.contains('down')) { s.name.classList.remove('down'); press('up'); } };
-  s.name.addEventListener('pointerup', nameUp);
-  s.name.addEventListener('pointercancel', nameUp);
   return s;
 }
 
 function refresh(w) {
+  if (w.type === 'text') { w.text.textContent = w.d.text || ''; return; }
   if (w.type === 'popup') {
     const p = popsOf()[w.d.popup], k = w.d.key >= 0 ? keys[w.d.key] : null;
     const label = w.d.label || (p && p.title) || 'Popup';
@@ -252,33 +330,59 @@ function refresh(w) {
   const k = keys[w.d.key] || { text: '' };
   const hint = editing ? `Taste ${w.d.key}` : '';
   if (w.type === 'button') { setKey(w.b, { ...k, text: k.text || hint }); return; }
-  const p = parseFader(k.text);
+  const settings = w.d.fader;
+  const p = settings
+    ? settings.variable && settings.max > settings.min && settings.step > 0
+      ? { ...settings, value: num(variableValues[settings.variable]) }
+      : null
+    : parseFader(k.text);
   w.f = p;
   w.v = p ? p.value : null;
-  w.name.textContent = p ? (p.label || hint) : hint;
+  w.error = settings ? variableErrors[settings.variable] || '' : '';
+  w.el.title = settings ? settings.label || '' : '';
   w.el.classList.toggle('off', !p);
-  w.ico.hidden = !k.bitmap; // kleines Icon der Companion-Taste über dem Fader
+  w.ico.hidden = !k.bitmap || (settings && !settings.showIcon);
+  w.label.textContent = settings && !settings.showIcon ? settings.label : '';
+  w.label.hidden = !w.label.textContent;
   if (k.bitmap) paint(w.ico.firstChild, k.bitmap, isClear(k.color));
   if (!w.dragging && performance.now() > w.hold) show(w);
 }
 
 const place = (el, d) => { el.style.gridColumn = `${d.x + 1} / span ${d.w}`; el.style.gridRow = `${d.y + 1} / span ${d.h}`; };
 
-// Zellgröße: quadratisch, passend zu Breite und (außerhalb des Editors) Höhe des Fensters
+const placeFrame = (el, d, g) => {
+  const parent = el.parentElement || (g instanceof Element ? g : null);
+  const styles = parent ? getComputedStyle(parent) : null;
+  const cellW = styles ? (parseFloat(styles.getPropertyValue('--cell-w')) || CELL_W) : CELL_W;
+  const cellH = styles ? (parseFloat(styles.getPropertyValue('--cell-h')) || CELL_H) : CELL_H;
+  el.style.left = (d.x * (cellW + GAP) - FRAME_SIDE) + 'px';
+  el.style.top = (d.y * (cellH + GAP) - FRAME_TOP) + 'px';
+  el.style.width = (d.w * cellW + (d.w - 1) * GAP + FRAME_SIDE * 2) + 'px';
+  el.style.height = (d.h * cellH + (d.h - 1) * GAP + FRAME_TOP + FRAME_BOTTOM) + 'px';
+};
+
 function sizeGrid(g, L, cw, ch) {
-  const cell = Math.max(40, Math.min(130, cw, ch));
-  g.style.setProperty('--cell', cell + 'px');
+  const cellW = Math.max(1, cw), cellH = Math.max(1, ch);
+  g.style.setProperty('--cell-w', cellW + 'px');
+  g.style.setProperty('--cell-h', cellH + 'px');
   g.style.setProperty('--rows', L.rows);
-  g.style.gridTemplateColumns = `repeat(${L.cols}, var(--cell))`;
-  g.style.width = cell * L.cols + GAP * (L.cols - 1) + 'px';
-  return cell;
+  g.style.gridTemplateColumns = `repeat(${L.cols}, var(--cell-w))`;
+  g.style.width = cellW * L.cols + GAP * (L.cols - 1) + 'px';
+}
+function fitFrames(g, L) {
+  g.querySelectorAll('.group-frame').forEach((el, idx) => {
+    const d = (L.groups || [])[idx];
+    if (d) placeFrame(el, d, g);
+  });
 }
 function fit() {
   const L = cur(), g = $('grid');
   const cw = (g.parentElement.clientWidth - GAP * (L.cols - 1)) / L.cols;
-  const top = g.getBoundingClientRect().top + scrollY;
-  const ch = (innerHeight - top - $('pager').offsetHeight - 32 - GAP * (L.rows - 1)) / L.rows;
-  CELL = sizeGrid(g, L, cw, editing ? Infinity : ch);
+  const ch = cw;
+  CELL_W = Math.max(1, cw);
+  CELL_H = CELL_W;
+  sizeGrid(g, L, cw, ch);
+  fitFrames(g, L);
   fitPopup();
 }
 function fitPopup() {
@@ -287,6 +391,7 @@ function fitPopup() {
   const cw = (Math.min(innerWidth - 56, 640) - GAP * (p.cols - 1)) / p.cols;
   const ch = (innerHeight - 160 - GAP * (p.rows - 1)) / p.rows;
   sizeGrid($('popgrid'), p, cw, ch);
+  fitFrames($('popgrid'), p);
 }
 addEventListener('resize', fit);
 
@@ -296,11 +401,20 @@ function fillGrid(g, L, list, edit) {
     const el = document.createElement('div');
     el.className = 'w ' + d.type + (edit && idx === sel ? ' sel' : '');
     place(el, d);
-    const w = d.type === 'fader' ? faderWidget(d, el) : d.type === 'popup' ? popupWidget(d, el) : buttonWidget(d, el);
+    const w = d.type === 'fader' ? faderWidget(d, el) : d.type === 'popup' ? popupWidget(d, el) : d.type === 'text' ? textWidget(d, el) : buttonWidget(d, el);
     w.d = d; w.el = el; list.push(w);
     if (edit) bindEdit(el, idx);
     g.appendChild(el);
+    if (edit) bindResizeHandles(el, idx);
     refresh(w);
+  });
+  (L.groups || []).forEach((d, idx) => {
+    const el = document.createElement('div');
+    el.className = 'group-frame' + (edit && idx === selFrame ? ' selected' : '');
+    el.innerHTML = d.title ? `<span class="group-title">${esc(d.title)}</span>` : '';
+    g.appendChild(el);
+    placeFrame(el, d, g);
+    if (edit) bindFrame(el, idx);
   });
 }
 
@@ -309,6 +423,7 @@ function build() {
   g.classList.toggle('edit', editing);
   document.body.classList.toggle('editing', editing);
   fillGrid(g, cur(), W, editing);
+  bindGridDraw();
   renderTools();
   if (!editing) renderPopup();
 }
@@ -329,7 +444,12 @@ function openPopup(id) {
 function closePopup() { popStack.pop(); renderPopup(); }
 $('popx').onclick = closePopup;
 $('pop').addEventListener('click', (e) => { if (e.target === $('pop')) closePopup(); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && popStack.length) closePopup(); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('fader-dialog').hidden) closeFaderSettings();
+  else if (!$('button-picker').hidden) closeButtonPicker();
+  else if (popStack.length) closePopup();
+});
 
 // ---------- Overlay-Builder ----------
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -338,21 +458,229 @@ const free = (d, idx) => {
   return d.x >= 0 && d.y >= 0 && d.x + d.w <= t.cols && d.y + d.h <= t.rows && !t.widgets.some((o, j) => j !== idx && hit(d, o));
 };
 
+let faderSettingsTarget = null;
+function closeFaderSettings() {
+  $('fader-dialog').hidden = true;
+  faderSettingsTarget = null;
+}
+function openFaderSettings(d) {
+  faderSettingsTarget = d;
+  const legacy = parseFader((keys[d.key] || {}).text);
+  const settings = d.fader || {};
+  $('fader-label').value = settings.label ?? legacy?.label ?? '';
+  $('fader-variable').value = settings.variable ?? (/^\$\(.+\)$/.test(legacy?.rawValue || '') ? legacy.rawValue : '');
+  $('fader-min').value = settings.min ?? legacy?.min ?? 0;
+  $('fader-max').value = settings.max ?? legacy?.max ?? 100;
+  $('fader-step').value = settings.step ?? legacy?.step ?? 1;
+  $('fader-icon').checked = settings.showIcon !== false;
+  $('fader-dialog').hidden = false;
+}
+function renderButtonPicker() {
+  if (!pickerTarget) return;
+  $('picker-none').hidden = pickerTarget.type !== 'popup';
+  $('picker-actions').hidden = pickerTarget.type !== 'popup';
+  const grid = $('pickgrid');
+  grid.innerHTML = '';
+  grid.style.setProperty('--pick-cols', surfaceCols);
+  pickerKeys.forEach((k, index) => {
+    const row = Math.floor(index / surfaceCols), col = index % surfaceCols;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'key' + (index === pickerTarget.key ? ' selected' : '');
+    button.innerHTML = '<canvas></canvas><span class="t"></span>';
+    button.title = `Taste ${row}/${col}`;
+    button.setAttribute('aria-label', `Taste Zeile ${row}, Spalte ${col}`);
+    setKey(button, { ...k, text: k.text || '' });
+    button.onclick = () => {
+      if (pickerKeys[index]) keys[index] = { ...keys[index], ...pickerKeys[index] };
+      pickerTarget.key = index;
+      closeButtonPicker();
+      build();
+    };
+    grid.appendChild(button);
+  });
+}
+function closeButtonPicker() {
+  $('button-picker').hidden = true;
+  pickerTarget = null;
+}
+function openButtonPicker(d) {
+  pickerTarget = d;
+  pickerKeys = keys.map((k) => ({ ...k }));
+  $('button-picker').hidden = false;
+  renderButtonPicker();
+  socket.emit('keys:preview');
+}
+$('fader-close').onclick = closeFaderSettings;
+$('fader-cancel').onclick = closeFaderSettings;
+$('fader-dialog').addEventListener('click', (e) => { if (e.target === $('fader-dialog')) closeFaderSettings(); });
+$('picker-close').onclick = closeButtonPicker;
+$('picker-none').onclick = () => {
+  if (!pickerTarget) return;
+  pickerTarget.key = -1;
+  closeButtonPicker();
+  build();
+};
+$('button-picker').addEventListener('click', (e) => { if (e.target === $('button-picker')) closeButtonPicker(); });
+$('fader-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!faderSettingsTarget) return;
+  const variable = $('fader-variable'), minInput = $('fader-min'), maxInput = $('fader-max'), stepInput = $('fader-step');
+  const expression = variable.value.trim(), min = Number(minInput.value), max = Number(maxInput.value), step = Number(stepInput.value);
+  variable.setCustomValidity(/^\$\(([^:()]+):([^()]+)\)$/.test(expression) ? '' : 'Format: $(connection:variable) oder $(custom:name)');
+  minInput.setCustomValidity(minInput.value && Number.isFinite(min) && max > min ? '' : 'Minimum muss kleiner als Maximum sein.');
+  maxInput.setCustomValidity(maxInput.value && Number.isFinite(max) && max > min ? '' : 'Maximum muss größer als Minimum sein.');
+  stepInput.setCustomValidity(stepInput.value && Number.isFinite(step) && step > 0 ? '' : 'Schrittweite muss größer als 0 sein.');
+  if (! $('fader-form').reportValidity()) return;
+  faderSettingsTarget.fader = {
+    label: $('fader-label').value.trim(),
+    variable: expression,
+    min,
+    max,
+    step,
+    showIcon: $('fader-icon').checked,
+  };
+  closeFaderSettings();
+  build();
+});
+
 function bindEdit(el, idx) {
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
     sel = idx;
+    selFrame = -1;
     W.forEach((w, j) => w.el.classList.toggle('sel', j === idx));
     renderTools();
     const d = tgt().widgets[idx];
     const r = $('grid').getBoundingClientRect();
-    const px = (r.width + GAP) / tgt().cols, py = CELL + GAP;
+    const px = (r.width + GAP) / tgt().cols, py = (r.height + GAP) / tgt().rows;
     const cell = (ev) => ({ cx: Math.floor((ev.clientX - r.left) / px), cy: Math.floor((ev.clientY - r.top) / py) });
     const s0 = cell(e), gx = s0.cx - d.x, gy = s0.cy - d.y;
+    let moved = false;
     const mv = (ev) => {
       const c = cell(ev), n = { ...d, x: c.cx - gx, y: c.cy - gy };
-      if ((n.x !== d.x || n.y !== d.y) && free(n, idx)) { d.x = n.x; d.y = n.y; place(el, d); }
+      if ((n.x !== d.x || n.y !== d.y) && free(n, idx)) { moved = true; d.x = n.x; d.y = n.y; place(el, d); }
+    };
+    const done = (ev) => {
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', done); el.removeEventListener('pointercancel', done);
+      if (ev.type === 'pointerup' && !moved && d.type === 'fader') openFaderSettings(d);
+    };
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', done);
+    el.addEventListener('pointercancel', done);
+  });
+}
+
+function resizedRect(start, edge, dx, dy, cols, rows) {
+  const n = { ...start };
+  if (edge.includes('e')) n.w = Math.max(1, Math.min(cols - start.x, start.w + dx));
+  if (edge.includes('w')) {
+    n.x = Math.max(0, Math.min(start.x + start.w - 1, start.x + dx));
+    n.w = start.x + start.w - n.x;
+  }
+  if (edge.includes('s')) n.h = Math.max(1, Math.min(rows - start.y, start.h + dy));
+  if (edge.includes('n')) {
+    n.y = Math.max(0, Math.min(start.y + start.h - 1, start.y + dy));
+    n.h = start.y + start.h - n.y;
+  }
+  return n;
+}
+
+function bindResizeHandles(el, idx) {
+  const edges = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+  edges.forEach((edge) => {
+    const handle = document.createElement('div');
+    handle.className = `resize-handle ${edge}`;
+    handle.setAttribute('aria-label', 'Widgetgröße ändern');
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handle.setPointerCapture(e.pointerId);
+      sel = idx;
+      selFrame = -1;
+      W.forEach((w, j) => w.el.classList.toggle('sel', j === idx));
+      document.querySelectorAll('.group-frame').forEach((frame) => frame.classList.remove('selected'));
+      renderTools();
+      const d = tgt().widgets[idx];
+      const start = { ...d }, r = $('grid').getBoundingClientRect();
+      const px = (r.width + GAP) / tgt().cols, py = (r.height + GAP) / tgt().rows;
+      const move = (ev) => {
+        const dx = Math.round((ev.clientX - e.clientX) / px);
+        const dy = Math.round((ev.clientY - e.clientY) / py);
+        const n = resizedRect(start, edge, dx, dy, tgt().cols, tgt().rows);
+        if ((n.x !== d.x || n.y !== d.y || n.w !== d.w || n.h !== d.h) && free(n, idx)) {
+          Object.assign(d, n);
+          place(el, d);
+        }
+      };
+      const done = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', done);
+        handle.removeEventListener('pointercancel', done);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', done);
+      handle.addEventListener('pointercancel', done);
+    });
+    el.appendChild(handle);
+  });
+}
+
+function frameResizeEdge(el, e) {
+  if (e.target instanceof Element && e.target.closest('.group-title')) return '';
+  const r = el.getBoundingClientRect(), zone = 12;
+  const n = e.clientY - r.top <= zone, s = r.bottom - e.clientY <= zone;
+  const w = e.clientX - r.left <= zone, east = r.right - e.clientX <= zone;
+  return `${n ? 'n' : s ? 's' : ''}${w ? 'w' : east ? 'e' : ''}`;
+}
+
+function bindFrame(el, idx) {
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const d = tgt().groups[idx], start = { ...tgt().groups[idx] };
+    const before = $('grid').getBoundingClientRect();
+    const beforePx = (before.width + GAP) / tgt().cols, beforePy = (before.height + GAP) / tgt().rows;
+    const edge = frameResizeEdge(el, e);
+    const gx = (e.clientX - before.left + FRAME_SIDE) / beforePx - d.x;
+    const gy = (e.clientY - before.top + FRAME_TOP) / beforePy - d.y;
+    sel = -1;
+    selFrame = idx;
+    W.forEach((w) => w.el.classList.remove('sel'));
+    document.querySelectorAll('.group-frame').forEach((frame, i) => frame.classList.toggle('selected', i === idx));
+    renderTools();
+    const r = $('grid').getBoundingClientRect();
+    const px = (r.width + GAP) / tgt().cols, py = (r.height + GAP) / tgt().rows;
+    if (edge) {
+      const mv = (ev) => {
+        const dx = Math.round((ev.clientX - e.clientX) / px);
+        const dy = Math.round((ev.clientY - e.clientY) / py);
+        const n = resizedRect(start, edge, dx, dy, tgt().cols, tgt().rows);
+        if (n.x !== d.x || n.y !== d.y || n.w !== d.w || n.h !== d.h) {
+          Object.assign(d, n);
+          placeFrame(el, d, tgt());
+        }
+      };
+      const done = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', done); el.removeEventListener('pointercancel', done); };
+      el.addEventListener('pointermove', mv);
+      el.addEventListener('pointerup', done);
+      el.addEventListener('pointercancel', done);
+      return;
+    }
+    const origin = { x: d.x, y: d.y };
+    const contained = tgt().widgets
+      .filter((w) => w.x >= origin.x && w.y >= origin.y && w.x + w.w <= origin.x + d.w && w.y + w.h <= origin.y + d.h)
+      .map((w) => ({ widget: w, x: w.x, y: w.y }));
+    const mv = (ev) => {
+      const cx = Math.max(0, Math.min(tgt().cols - d.w, Math.floor((ev.clientX - r.left + FRAME_SIDE) / px - gx)));
+      const cy = Math.max(0, Math.min(tgt().rows - d.h, Math.floor((ev.clientY - r.top + FRAME_TOP) / py - gy)));
+      if (cx !== d.x || cy !== d.y) {
+        d.x = cx; d.y = cy;
+        contained.forEach(({ widget, x, y }) => { widget.x = x + cx - origin.x; widget.y = y + cy - origin.y; });
+        placeFrame(el, d, tgt());
+        W.forEach((w) => place(w.el, w.d));
+      }
     };
     const done = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', done); el.removeEventListener('pointercancel', done); };
     el.addEventListener('pointermove', mv);
@@ -361,25 +689,64 @@ function bindEdit(el, idx) {
   });
 }
 
+function bindGridDraw() {
+  const g = $('grid');
+  g.onpointerdown = null;
+  if (!editing) return;
+  g.onpointerdown = (e) => {
+    if (e.target !== g) return;
+    e.preventDefault();
+    const r = g.getBoundingClientRect(), px = (r.width + GAP) / tgt().cols, py = (r.height + GAP) / tgt().rows;
+    const start = { cx: Math.max(0, Math.min(tgt().cols - 1, Math.floor((e.clientX - r.left) / px))), cy: Math.max(0, Math.min(tgt().rows - 1, Math.floor((e.clientY - r.top) / py))) };
+    const frame = document.createElement('div');
+    frame.className = 'group-frame selected';
+    g.appendChild(frame);
+    const move = (ev) => {
+      const cx = Math.max(0, Math.min(tgt().cols - 1, Math.floor((ev.clientX - r.left) / px)));
+      const cy = Math.max(0, Math.min(tgt().rows - 1, Math.floor((ev.clientY - r.top) / py)));
+      const d = { x: Math.min(start.cx, cx), y: Math.min(start.cy, cy), w: Math.abs(cx - start.cx) + 1, h: Math.abs(cy - start.cy) + 1 };
+      placeFrame(frame, d, tgt());
+    };
+    const done = (ev) => {
+      g.removeEventListener('pointermove', move);
+      g.removeEventListener('pointerup', done);
+      g.removeEventListener('pointercancel', done);
+      const cx = Math.max(0, Math.min(tgt().cols - 1, Math.floor((ev.clientX - r.left) / px)));
+      const cy = Math.max(0, Math.min(tgt().rows - 1, Math.floor((ev.clientY - r.top) / py)));
+      const d = { title: '', x: Math.min(start.cx, cx), y: Math.min(start.cy, cy), w: Math.abs(cx - start.cx) + 1, h: Math.abs(cy - start.cy) + 1 };
+      tgt().groups = tgt().groups || [];
+      tgt().groups.push(d);
+      sel = -1; selFrame = tgt().groups.length - 1;
+      build();
+    };
+    g.setPointerCapture(e.pointerId);
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', done);
+    g.addEventListener('pointercancel', done);
+  };
+}
+
 function newPopup() {
   const n = Math.max(0, ...Object.keys(draft.popups).map((i) => +i.slice(1))) + 1;
-  draft.popups['p' + n] = { title: `Popup ${n}`, close: false, cols: 4, rows: 3, widgets: [] };
+  draft.popups['p' + n] = { title: `Popup ${n}`, close: false, cols: 16, rows: 12, gridScale: 4, widgets: [] };
   return 'p' + n;
 }
 function delPopup(id) {
   const strip = (grid) => { grid.widgets = grid.widgets.filter((w) => !(w.type === 'popup' && w.popup === id)); };
   strip(draft); Object.values(draft.popups).forEach(strip);
-  delete draft.popups[id]; editId = 'main'; sel = -1; build();
+  delete draft.popups[id]; editId = 'main'; sel = -1; selFrame = -1; build();
 }
 
 function add(type) {
   const t = tgt();
-  const h = type === 'fader' ? 3 : 1;
+  const h = type === 'fader' ? 12 : 1, w = type === 'fader' ? 4 : 1;
   const used = new Set(t.widgets.map((w) => w.key));
-  const key = type === 'popup' ? -1 : [...Array(keys.length).keys()].find((k) => !used.has(k)) ?? 0;
-  const d = { type, key, x: 0, y: 0, w: 1, h };
-  for (let y = 0; y + h <= 12; y++) {
-    for (let x = 0; x < t.cols; x++) {
+  const key = type === 'popup' || type === 'text' ? -1 : [...Array(keys.length).keys()].find((k) => !used.has(k)) ?? 0;
+  const d = { type, key, x: 0, y: 0, w, h };
+  if (type === 'fader') d.fader = { label: '', variable: '', min: 0, max: 100, step: 1, showIcon: true };
+  if (type === 'text') d.text = '';
+  for (let y = 0; y + h <= 48; y++) {
+    for (let x = 0; x + w <= t.cols; x++) {
       d.x = x; d.y = y;
       const rows = t.rows;
       if (y + h > t.rows) t.rows = y + h;
@@ -394,23 +761,24 @@ function add(type) {
 
 function startEdit() {
   draft = JSON.parse(JSON.stringify(layout)); draft.popups = draft.popups || {};
-  editing = true; editId = 'main'; sel = -1;
+  editing = true; editId = 'main'; sel = -1; selFrame = -1;
   popStack.length = 0; $('pop').hidden = true;
   build();
 }
-function stopEdit() { editing = false; draft = null; editId = 'main'; sel = -1; build(); }
+function stopEdit() { editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; build(); }
 $('ed').onclick = startEdit;
 
 function renderTools() {
   const t = $('tools');
   if (!editing) { t.innerHTML = ''; fit(); return; }
   const g = tgt(), d = g.widgets[sel], pops = draft.popups, isPop = editId !== 'main';
-  const keyOpts = (d && d.type === 'popup' ? `<option value="-1"${d.key < 0 ? ' selected' : ''}>– keine (Beschriftung) –</option>` : '')
-    + keys.map((_, k) => `<option value="${k}"${d && d.key === k ? ' selected' : ''}>Taste ${k} (${Math.floor(k / surfaceCols)}/${k % surfaceCols})</option>`).join('');
+  g.groups = g.groups || [];
+  const frame = selFrame >= 0 ? g.groups[selFrame] : null;
+  const keySummary = d && d.key >= 0 ? `Taste ${Math.floor(d.key / surfaceCols)}/${d.key % surfaceCols}` : 'Keine Taste zugeordnet';
   const tgtOpts = '<option value="main">Hauptlayout</option>'
     + Object.keys(pops).map((id) => `<option value="${id}"${id === editId ? ' selected' : ''}>Popup: ${esc(pops[id].title)}</option>`).join('');
   const popOpts = d && d.type === 'popup' ? Object.keys(pops).map((id) => `<option value="${id}"${d.popup === id ? ' selected' : ''}>${esc(pops[id].title)}</option>`).join('') : '';
-  const typeOpts = [['button', 'Button'], ['fader', 'Fader'], ['popup', 'Popup-Button']].map(([v, n]) => `<option value="${v}"${d && d.type === v ? ' selected' : ''}>${n}</option>`).join('');
+  const typeOpts = [['button', 'Button'], ['fader', 'Fader'], ['popup', 'Popup-Button'], ['text', 'Textfeld']].map(([v, n]) => `<option value="${v}"${d && d.type === v ? ' selected' : ''}>${n}</option>`).join('');
   t.innerHTML = `
     <div class="bar">
       <label>Bearbeiten <select id="tgt">${tgtOpts}</select></label>${isPop ? `
@@ -419,22 +787,29 @@ function renderTools() {
       <button id="pdel">Popup löschen</button>` : ''}
     </div>
     <div class="bar">
-      <button id="addb">+ Button</button><button id="addf">+ Fader</button><button id="addq">+ Popup-Button</button>
-      <label>Spalten <input id="cols" type="number" min="1" max="12" value="${g.cols}"></label>
-      <label>Zeilen <input id="rows" type="number" min="1" max="12" value="${g.rows}"></label>
+      <button id="addb">+ Button</button><button id="addf">+ Fader</button><button id="addq">+ Popup-Button</button><button id="addtext">+ Textfeld</button>
+      <button id="drawframe">+ Rahmen ziehen</button>
+      <label>Spalten <input id="cols" type="number" min="1" max="48" value="${g.cols}"></label>
+      <label>Zeilen <input id="rows" type="number" min="1" max="48" value="${g.rows}"></label>
       <button id="save" class="pri">Speichern</button><button id="cancel">Abbrechen</button>
     </div>
-    <div class="bar">${d ? `
+    <div class="bar">${frame ? `
+      <label>Rahmen-Überschrift <input id="gtitle" type="text" maxlength="24" value="${esc(frame.title)}" placeholder="z. B. Kamera"></label>
+      <label>X <input id="gx" type="number" min="0" value="${frame.x}"></label>
+      <label>Y <input id="gy" type="number" min="0" value="${frame.y}"></label>
+      <label>B <input id="gw" type="number" min="1" value="${frame.w}"></label>
+      <label>H <input id="gh" type="number" min="1" value="${frame.h}"></label>
+      <button id="gdel">Rahmen löschen</button>` : d ? `
       <label>Typ <select id="type">${typeOpts}</select></label>
-      <label>Taste <select id="key">${keyOpts}</select></label>${d.type === 'popup' ? `
+      ${d.type === 'text' ? `
+      <label>Text <textarea id="widgettext" maxlength="500">${esc(d.text || '')}</textarea></label>` : `
+      <button id="pickkey">Button auswählen</button><span>${keySummary}</span>${d.type === 'popup' ? `
       <label>Ziel <select id="ptarget">${popOpts}</select></label>
       <label>Name <input id="plabel" type="text" maxlength="24" value="${esc(d.label || '')}" placeholder="Popup-Titel"></label>
-      <label>Farbe <input id="pcolor" type="color" value="${d.color || '#394049'}"></label>` : ''}
-      <label>B <input id="w" type="number" min="1" value="${d.w}"></label>
-      <label>H <input id="h" type="number" min="1" value="${d.h}"></label>
+      <label>Farbe <input id="pcolor" type="color" value="${d.color || '#394049'}"></label>` : ''}`}
       <button id="del">Löschen</button>` : 'Widget antippen zum Bearbeiten, ziehen zum Verschieben.'}
     </div>`;
-  $('tgt').onchange = (e) => { editId = e.target.value; sel = -1; build(); };
+  $('tgt').onchange = (e) => { editId = e.target.value; sel = -1; selFrame = -1; build(); };
   if (isPop) {
     $('ptitle').onchange = (e) => { g.title = e.target.value.trim().slice(0, 24) || editId; build(); };
     $('pclose').onchange = (e) => { g.close = e.target.checked; };
@@ -443,37 +818,70 @@ function renderTools() {
   $('addb').onclick = () => add('button');
   $('addf').onclick = () => add('fader');
   $('addq').onclick = () => add('popup');
+  $('addtext').onclick = () => add('text');
+  $('drawframe').onclick = () => {
+    sel = -1;
+    if (d) {
+      g.groups.push({ title: '', x: d.x, y: d.y, w: d.w, h: d.h });
+    } else {
+      g.groups.push({ title: '', x: 0, y: 0, w: Math.min(8, g.cols), h: Math.min(8, g.rows) });
+    }
+    selFrame = g.groups.length - 1;
+    build();
+  };
   $('save').onclick = () => { socket.emit('layout:save', draft); layout = draft; stopEdit(); };
   $('cancel').onclick = stopEdit;
-  const fitAll = () => g.widgets.forEach((w) => { w.w = Math.min(w.w, g.cols); w.h = Math.min(w.h, g.rows); w.x = Math.min(w.x, g.cols - w.w); w.y = Math.min(w.y, g.rows - w.h); });
-  $('cols').onchange = (e) => { g.cols = Math.min(12, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
-  $('rows').onchange = (e) => { g.rows = Math.min(12, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
+  const fitAll = () => {
+    g.widgets.forEach((w) => { w.w = Math.min(w.w, g.cols); w.h = Math.min(w.h, g.rows); w.x = Math.min(w.x, g.cols - w.w); w.y = Math.min(w.y, g.rows - w.h); });
+    (g.groups || []).forEach((frame) => { frame.w = Math.min(frame.w, g.cols); frame.h = Math.min(frame.h, g.rows); frame.x = Math.min(frame.x, g.cols - frame.w); frame.y = Math.min(frame.y, g.rows - frame.h); });
+  };
+  $('cols').onchange = (e) => { g.cols = Math.min(48, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
+  $('rows').onchange = (e) => { g.rows = Math.min(48, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
+  if (frame) {
+    $('gtitle').onchange = (e) => { frame.title = e.target.value.trim().slice(0, 24); build(); };
+    const frameSize = (e, f) => {
+      if (f === 'x') frame.x = Math.max(0, Math.min(g.cols - frame.w, +e.target.value || 0));
+      if (f === 'y') frame.y = Math.max(0, Math.min(g.rows - frame.h, +e.target.value || 0));
+      if (f === 'w') frame.w = Math.max(1, Math.min(g.cols - frame.x, +e.target.value || 1));
+      if (f === 'h') frame.h = Math.max(1, Math.min(g.rows - frame.y, +e.target.value || 1));
+      build();
+    };
+    $('gx').onchange = (e) => frameSize(e, 'x');
+    $('gy').onchange = (e) => frameSize(e, 'y');
+    $('gw').onchange = (e) => frameSize(e, 'w');
+    $('gh').onchange = (e) => frameSize(e, 'h');
+    $('gdel').onclick = () => { g.groups.splice(selFrame, 1); selFrame = -1; build(); };
+  }
   if (d) {
     $('type').onchange = (e) => {
       d.type = e.target.value;
       if (d.type === 'popup') { d.popup = d.popup || Object.keys(pops)[0] || newPopup(); d.label = d.label || ''; d.color = d.color || ''; }
-      else { delete d.popup; delete d.label; delete d.color; if (d.key < 0) d.key = 0; }
+      else { delete d.popup; delete d.label; delete d.color; if (d.type !== 'text' && d.key < 0) d.key = 0; }
+      if (d.type === 'fader') d.fader = d.fader || { label: '', variable: '', min: 0, max: 100, step: 1, showIcon: true };
+      else delete d.fader;
+      if (d.type === 'text') { d.key = -1; d.text = d.text || ''; }
+      else delete d.text;
       build();
     };
-    $('key').onchange = (e) => { d.key = +e.target.value; build(); };
+    if (d.type === 'text') {
+      $('widgettext').onchange = (e) => { d.text = e.target.value.slice(0, 500); build(); };
+    } else {
+      $('pickkey').onclick = () => openButtonPicker(d);
+    }
     if (d.type === 'popup') {
       $('ptarget').onchange = (e) => { d.popup = e.target.value; build(); };
       $('plabel').onchange = (e) => { d.label = e.target.value.trim().slice(0, 24); build(); };
       $('pcolor').onchange = (e) => { d.color = e.target.value; build(); };
     }
-    const size = (e, f) => { const prev = d[f]; d[f] = Math.max(1, +e.target.value || 1); if (!free(d, sel)) d[f] = prev; build(); };
-    $('w').onchange = (e) => size(e, 'w');
-    $('h').onchange = (e) => size(e, 'h');
     $('del').onclick = () => { g.widgets.splice(sel, 1); sel = -1; build(); };
   }
   fit();
 }
 
 // ---------- Socket ----------
-socket.on('init', ({ columns, layout: l, keys: ks, online, page }) => {
-  net.page = page ?? null;
+socket.on('init', ({ columns, layout: l, keys: ks, online }) => {
   surfaceCols = columns; layout = l; keys = ks;
-  editing = false; draft = null; editId = 'main'; sel = -1; popStack.length = 0;
+  editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; popStack.length = 0;
   build();
   setStatus(online);
 });
@@ -481,19 +889,33 @@ socket.on('layout', ({ layout: l, keys: ks }) => {
   layout = l; keys = ks; popStack.length = 0;
   if (editing) W.forEach(refresh); else build();
 });
-socket.on('key', ({ k, ...b }) => { keys[k] = b; [...W, ...PW].forEach((w) => { if (w.d.key === k) refresh(w); }); });
+socket.on('key', ({ k, ...b }) => {
+  keys[k] = b;
+  [...W, ...PW].forEach((w) => { if (w.d.key === k) refresh(w); });
+  if (pickerTarget && pickerKeys[k]) {
+    pickerKeys[k] = { ...pickerKeys[k], text: b.text, color: b.color, textColor: b.textColor, bitmap: b.bitmap || pickerKeys[k].bitmap };
+    renderButtonPicker();
+  }
+});
+socket.on('keys:preview', (preview) => {
+  if (!pickerTarget) return;
+  pickerKeys = preview;
+  renderButtonPicker();
+});
+socket.on('fader-values', ({ values, errors }) => {
+  variableValues = values || {};
+  variableErrors = errors || {};
+  [...W, ...PW].forEach((w) => { if (w.type === 'fader') refresh(w); });
+});
 function renderStatus() {
   const el = $('status');
   const err = net.lost ? 'Verbindung zum Panel-Server getrennt …'
     : net.online === false ? 'Companion (Satellite) nicht erreichbar. Adresse in config.json prüfen.' : '';
   el.className = 'status' + (err ? ' err' : '');
-  el.textContent = err || (net.online ? (net.page ? `Seite ${net.page}` : '') : 'Verbinde …');
+  el.textContent = err || (net.online ? '' : 'Verbinde …');
 }
 function setStatus(ok) { net.online = ok; renderStatus(); }
 socket.on('status', setStatus);
-$('prev').onclick = () => socket.emit('pagestep', 'DOWN');
-$('next').onclick = () => socket.emit('pagestep', 'UP');
-socket.on('page', (p) => { net.page = p; renderStatus(); });
 socket.on('connect', () => { net.lost = false; renderStatus(); });
 socket.on('disconnect', () => { net.lost = true; renderStatus(); });
 

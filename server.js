@@ -8,6 +8,7 @@ const cfg = require('./config.json');
 
 const S = cfg.satellite;
 const NB = cfg.buttons, NF = cfg.faders, TOTAL = NB + NF;
+const SURFACE_COLUMNS = Number.isInteger(cfg.surfaceColumns) && cfg.surfaceColumns > 0 ? cfg.surfaceColumns : cfg.columns;
 
 const app = express();
 const srv = http.createServer(app);
@@ -16,7 +17,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ---- Zustand: Tasten kommen von Companion (abhängig von der Seite des Surfaces), das Layout aus layout.json ----
 const keys = Array.from({ length: TOTAL }, () => ({ text: '', color: null, textColor: null, bitmap: null }));
-let page = null;   // aktuelle Companion-Seite dieses Surfaces (aus LOCATION)
 let online = null; // null = verbinde, true = Surface registriert, false = nicht erreichbar
 
 // Overlay-Layout: Widgets (Button/Fader) auf einem Raster, jedes an eine Satellite-Taste gebunden
@@ -24,15 +24,47 @@ const LAYOUT_FILE = path.join(__dirname, 'layout.json');
 const int = (v, min, max, d) => (Number.isInteger(v) ? Math.min(max, Math.max(min, v)) : d);
 const hexColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
 function cleanGrid(l) {
-  const cols = int(l.cols, 1, 12, 4), rows = int(l.rows, 1, 12, 4);
+  const savedScale = l.gridScale === 4 ? 4 : l.gridScale === 2 ? 2 : 1;
+  const scale = 4 / savedScale;
+  const sourceLimit = 12 * savedScale;
+  const sourceCols = int(l.cols, 1, sourceLimit, 4);
+  const sourceRows = int(l.rows, 1, sourceLimit, 4);
+  const cols = sourceCols * scale, rows = sourceRows * scale;
   const widgets = (Array.isArray(l.widgets) ? l.widgets : []).slice(0, 64).map((w) => {
-    const x = int(w.x, 0, cols - 1, 0), y = int(w.y, 0, rows - 1, 0);
-    const type = w.type === 'fader' || w.type === 'popup' ? w.type : 'button';
-    const o = { type, key: type === 'popup' ? int(w.key, -1, TOTAL - 1, -1) : int(w.key, 0, TOTAL - 1, 0), x, y, w: int(w.w, 1, cols - x, 1), h: int(w.h, 1, rows - y, 1) };
+    const sourceX = int(w.x, 0, sourceCols - 1, 0), sourceY = int(w.y, 0, sourceRows - 1, 0);
+    const x = sourceX * scale, y = sourceY * scale;
+    const type = w.type === 'fader' || w.type === 'popup' || w.type === 'text' ? w.type : 'button';
+    const width = int(w.w, 1, sourceCols - sourceX, 1) * scale;
+    const height = int(w.h, 1, sourceRows - sourceY, 1) * scale;
+    const o = { type, key: type === 'popup' || type === 'text' ? int(w.key, -1, TOTAL - 1, -1) : int(w.key, 0, TOTAL - 1, 0), x, y, w: width, h: height };
     if (type === 'popup') { o.popup = /^p\d{1,3}$/.test(w.popup) ? w.popup : ''; o.label = String(w.label || '').slice(0, 24); o.color = hexColor(w.color); }
+    if (type === 'text') o.text = String(w.text || '').slice(0, 500);
+    if (type === 'fader' && w.fader && typeof w.fader === 'object') {
+      const f = w.fader;
+      const value = (v, d) => v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d;
+      const min = value(f.min, 0), max = value(f.max, 100), step = value(f.step, 1);
+      o.fader = {
+        label: String(f.label || '').slice(0, 32),
+        variable: String(f.variable || '').slice(0, 160),
+        min,
+        max: max > min ? max : min + 100,
+        step: step > 0 ? step : 1,
+        showIcon: f.showIcon !== false,
+      };
+    }
     return o;
   });
-  return { cols, rows, widgets };
+  const groups = (Array.isArray(l.groups) ? l.groups : []).slice(0, 32).map((g) => {
+    const sourceX = int(g.x, 0, sourceCols - 1, 0), sourceY = int(g.y, 0, sourceRows - 1, 0);
+    return {
+      title: String(g.title || '').slice(0, 24),
+      x: sourceX * scale,
+      y: sourceY * scale,
+      w: int(g.w, 1, sourceCols - sourceX, 1) * scale,
+      h: int(g.h, 1, sourceRows - sourceY, 1) * scale,
+    };
+  });
+  return { cols, rows, widgets, groups, gridScale: 4 };
 }
 // Hauptlayout plus Popups (p1, p2, ...): jedes Popup ist ein eigenes kleines Raster mit Titel
 function cleanLayout(l) {
@@ -47,17 +79,15 @@ function cleanLayout(l) {
 }
 function defaultLayout() {
   const widgets = [];
-  for (let i = 0; i < NB; i++) widgets.push({ type: 'button', key: i, x: i % cfg.columns, y: Math.floor(i / cfg.columns), w: 1, h: 1 });
+  for (let i = 0; i < NB; i++) widgets.push({ type: 'button', key: i, x: (i % cfg.columns) * 4, y: Math.floor(i / cfg.columns) * 4, w: 4, h: 4 });
   const fy = Math.ceil(NB / cfg.columns);
-  for (let i = 0; i < NF; i++) widgets.push({ type: 'fader', key: NB + i, x: i % cfg.columns, y: fy, w: 1, h: 3 });
-  return { cols: cfg.columns, rows: fy + 3, widgets, popups: {} };
+  for (let i = 0; i < NF; i++) widgets.push({ type: 'fader', key: NB + i, x: (i % cfg.columns) * 4, y: fy * 4, w: 4, h: 12 });
+  return { cols: cfg.columns * 4, rows: (fy + 3) * 4, widgets, popups: {}, gridScale: 4 };
 }
 let layout;
 try { layout = cleanLayout(JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'))); } catch (e) { layout = defaultLayout(); }
 
-// Bitmaps nur für Tasten senden, die im Layout vorkommen. Buttons bekommen das volle Bild, Tasten, die nur
-// ein Fader nutzt, ein verkleinertes (kleines Icon über dem Fader; spart Bandbreite, weil sich der Text
-// und damit das Bild beim Fahren ständig ändert).
+// Im normalen Betrieb nur verwendete Bitmaps senden; die Button-Auswahl fordert separat kleine Vorschauen an.
 const SMALL = 64;
 function downscale(b64, target) { // Rohdaten RGB, quadratisch, ganzzahlige Box-Mittelung
   const src = Buffer.from(b64, 'base64');
@@ -120,7 +150,7 @@ function handle(line) {
   switch (cmd) {
     case 'BEGIN':
       console.log(`Companion ${args.CompanionVersion}, Satellite-API ${args.ApiVersion}`);
-      send(`ADD-DEVICE DEVICEID=${S.deviceId} PRODUCT_NAME="${S.productName}" KEYS_TOTAL=${TOTAL} KEYS_PER_ROW=${cfg.columns} BITMAPS=${cfg.bitmapSize || 72} COLORS=hex TEXT=true BRIGHTNESS=false`);
+      send(`ADD-DEVICE DEVICEID=${S.deviceId} PRODUCT_NAME="${S.productName}" KEYS_TOTAL=${TOTAL} KEYS_PER_ROW=${SURFACE_COLUMNS} BITMAPS=${cfg.bitmapSize || 72} COLORS=hex TEXT=true BRIGHTNESS=false`);
       break;
     case 'CAPS': caps = args; break;
     case 'PING': send(`PONG ${rest}`); break;
@@ -129,12 +159,8 @@ function handle(line) {
       break;
     case 'KEY-STATE': {
       let k = Number(args.KEY);
-      if (String(args.KEY).includes('/')) { const [r, c] = args.KEY.split('/').map(Number); k = r * cfg.columns + c; }
+      if (String(args.KEY).includes('/')) { const [r, c] = args.KEY.split('/').map(Number); k = r * SURFACE_COLUMNS + c; }
       if (Number.isInteger(k) && k >= 0 && k < TOTAL) applyKey(k, txt(args.TEXT), args.COLOR || null, args.TEXTCOLOR || null, args.BITMAP || null);
-      if (args.LOCATION) { // page/row/col, ab Satellite-API 1.10
-        const pg = parseInt(args.LOCATION.split('/')[0], 10);
-        if (Number.isInteger(pg) && pg !== page) { page = pg; io.emit('page', page); }
-      }
       break;
     }
     case 'KEYS-CLEAR':
@@ -162,21 +188,75 @@ function connect() {
   sock.on('close', () => { clearInterval(pingTimer); setOnline(false); setTimeout(connect, 2000); });
 }
 
-// ---- Seitenwechsel über die Companion-TCP-API (Satellite kennt keinen Seitenbefehl) ----
-function pageStep(dir) {
-  const id = (cfg.api && cfg.api.surfaceId) || S.deviceId;
-  const c = net.connect((cfg.api && cfg.api.port) || 16759, S.host);
-  c.on('error', (e) => console.error('Seitenwechsel:', e.message));
-  c.on('connect', () => c.end(`SURFACE ${id} PAGE-${dir}\n`));
+const variableErrors = new Map();
+let pollingVariables = false;
+function readCompanionVariable(variable) {
+  const match = /^\$\(([^:()]+):([^)]+)\)$/.exec(variable.trim());
+  if (!match) return Promise.reject(new Error('Ungültiges Variablenformat'));
+  const [, scope, name] = match;
+  const route = scope === 'custom'
+    ? `/api/custom-variable/${encodeURIComponent(name)}/value`
+    : `/api/variable/${encodeURIComponent(scope)}/${encodeURIComponent(name)}/value`;
+  return new Promise((resolve, reject) => {
+    const request = http.get({
+      host: S.host,
+      port: (cfg.api && cfg.api.httpPort) || 8000,
+      path: route,
+      timeout: 3000,
+    }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => { body += chunk; });
+      response.on('end', () => {
+        if (response.statusCode !== 200) reject(new Error(`Companion HTTP ${response.statusCode}: ${body || response.statusMessage}`));
+        else resolve(body.trim());
+      });
+    });
+    request.on('timeout', () => request.destroy(new Error('Companion-Variablenabfrage hat das Zeitlimit überschritten')));
+    request.on('error', reject);
+  });
 }
+async function pollFaderVariables() {
+  if (pollingVariables) return;
+  pollingVariables = true;
+  try {
+    const variables = [...new Set(allWidgets()
+      .filter((w) => w.type === 'fader' && w.fader && w.fader.variable)
+      .map((w) => w.fader.variable))];
+    const values = {}, errors = {};
+    await Promise.all(variables.map(async (variable) => {
+      try {
+        values[variable] = await readCompanionVariable(variable);
+        variableErrors.delete(variable);
+      } catch (error) {
+        const message = error.message || String(error);
+        errors[variable] = message;
+        if (variableErrors.get(variable) !== message) console.error(`Fader-Variable ${variable}:`, message);
+        variableErrors.set(variable, message);
+      }
+    }));
+    io.emit('fader-values', { values, errors });
+  } finally {
+    pollingVariables = false;
+  }
+}
+setInterval(pollFaderVariables, 1000);
+pollFaderVariables();
 
 // ---- Browser ----
 io.on('connection', (socket) => {
-  socket.emit('init', { columns: cfg.columns, layout, keys: pubKeys(), online, page });
+  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online });
   const held = new Set(); // gedrückte Tasten dieses Browsers
-  socket.on('pagestep', (d) => { if (d === 'UP' || d === 'DOWN') pageStep(d); });
 
   const validKey = (k) => Number.isInteger(k) && k >= 0 && k < TOTAL;
+  socket.on('keys:preview', () => {
+    socket.emit('keys:preview', keys.map((k, index) => ({
+      text: k.text,
+      color: k.color,
+      textColor: k.textColor,
+      bitmap: k.bitmap ? smallBitmap(index) : null,
+    })));
+  });
   socket.on('press', ({ k, action }) => {
     if (!validKey(k) || !['down', 'up'].includes(action)) return;
     if (action === 'down') held.add(k); else held.delete(k);

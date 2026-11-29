@@ -1,9 +1,10 @@
 {
   "satellite": { "host": "localhost", "port": 16622, "deviceId": "fader-panel", "productName": "Web Fader Panel" },
-  "api": { "port": 16759, "surfaceId": "fader-panel" },
+  "api": { "httpPort": 8000 },
   "port": 3000,
-  "columns": 4,
-  "buttons": 12,
+  "columns": 12,
+  "surfaceColumns": 8,
+  "buttons": 60,
   "faders": 4,
   "bitmapSize": 256
 }

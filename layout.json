@@ -1,73 +1,359 @@
 {
-  "cols": 9,
-  "rows": 5,
+  "cols": 48,
+  "rows": 40,
   "widgets": [
     {
       "type": "button",
-      "key": 1,
-      "x": 1,
+      "key": 16,
+      "x": 4,
       "y": 1,
-      "w": 1,
-      "h": 1
-    },
-    {
-      "type": "button",
-      "key": 4,
-      "x": 0,
-      "y": 1,
-      "w": 1,
-      "h": 1
-    },
-    {
-      "type": "button",
-      "key": 8,
-      "x": 0,
-      "y": 2,
-      "w": 1,
-      "h": 1
-    },
-    {
-      "type": "fader",
-      "key": 0,
-      "x": 6,
-      "y": 0,
-      "w": 1,
+      "w": 3,
       "h": 3
     },
     {
-      "type": "popup",
-      "key": 11,
+      "type": "fader",
+      "key": 29,
+      "x": 14,
+      "y": 1,
+      "w": 3,
+      "h": 10,
+      "fader": {
+        "label": "Mic 1",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "button",
+      "key": 17,
+      "x": 7,
+      "y": 1,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 18,
+      "x": 1,
+      "y": 7,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 19,
+      "x": 5,
+      "y": 7,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 20,
+      "x": 9,
+      "y": 7,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "fader",
+      "key": 24,
       "x": 0,
-      "y": 0,
-      "w": 1,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "Mic 1",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 25,
+      "x": 3,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "Mic 2",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 26,
+      "x": 6,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "Mic 3",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 27,
+      "x": 9,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "Mic 4",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 28,
+      "x": 14,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "PC",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 29,
+      "x": 17,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 31,
+      "x": 20,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 32,
+      "x": 25,
+      "y": 14,
+      "w": 3,
+      "h": 13,
+      "fader": {
+        "label": "",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": -90,
+        "max": 10,
+        "step": 1,
+        "showIcon": true
+      }
+    },
+    {
+      "type": "fader",
+      "key": 40,
+      "x": 19,
+      "y": 1,
+      "w": 4,
+      "h": 10,
+      "fader": {
+        "label": "Lichterkette",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showIcon": false
+      }
+    },
+    {
+      "type": "fader",
+      "key": 41,
+      "x": 23,
+      "y": 1,
+      "w": 3,
+      "h": 10,
+      "fader": {
+        "label": "Raum",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showIcon": false
+      }
+    },
+    {
+      "type": "fader",
+      "key": 42,
+      "x": 26,
+      "y": 1,
+      "w": 3,
+      "h": 10,
+      "fader": {
+        "label": "Bühne",
+        "variable": "$(mischpult:fader_ch_01)",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showIcon": false
+      }
+    },
+    {
+      "type": "button",
+      "key": 1,
+      "x": 30,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "text",
+      "key": -1,
+      "x": 33,
+      "y": 1,
+      "w": 3,
       "h": 1,
-      "popup": "p1",
-      "label": "",
-      "color": ""
+      "text": "Szenen"
+    },
+    {
+      "type": "button",
+      "key": 2,
+      "x": 33,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 3,
+      "x": 36,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 48,
+      "x": 29,
+      "y": 14,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 52,
+      "x": 37,
+      "y": 14,
+      "w": 3,
+      "h": 3
+    },
+    {
+      "type": "button",
+      "key": 49,
+      "x": 33,
+      "y": 14,
+      "w": 3,
+      "h": 3
     }
   ],
+  "groups": [
+    {
+      "title": "Beamer",
+      "x": 0,
+      "y": 1,
+      "w": 18,
+      "h": 11
+    },
+    {
+      "title": "Audio",
+      "x": 0,
+      "y": 14,
+      "w": 28,
+      "h": 14
+    },
+    {
+      "title": "Quelle",
+      "x": 1,
+      "y": 7,
+      "w": 11,
+      "h": 4
+    },
+    {
+      "title": "Licht",
+      "x": 19,
+      "y": 1,
+      "w": 21,
+      "h": 11
+    },
+    {
+      "title": "Spotify",
+      "x": 29,
+      "y": 14,
+      "w": 11,
+      "h": 4
+    }
+  ],
+  "gridScale": 4,
   "popups": {
     "p1": {
-      "cols": 4,
-      "rows": 3,
+      "cols": 16,
+      "rows": 12,
       "widgets": [
         {
           "type": "button",
           "key": 8,
           "x": 0,
           "y": 0,
-          "w": 1,
-          "h": 1
+          "w": 4,
+          "h": 4
         },
         {
           "type": "button",
           "key": 9,
-          "x": 1,
+          "x": 4,
           "y": 0,
-          "w": 1,
-          "h": 1
+          "w": 4,
+          "h": 4
         }
       ],
+      "groups": [],
+      "gridScale": 4,
       "title": "Beamer",
       "close": false
     }
