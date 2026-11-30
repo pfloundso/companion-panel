@@ -29,28 +29,28 @@
   }
   main { width: 100%; max-width: none; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
   .sections { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
-  .sections[hidden] { display: none; }
+  .sections[hidden], .sections:empty { display: none; }
   .sections button { border: 1px solid var(--line); background: var(--key); color: var(--text); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
   .sections button.active { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
   .section-title { width: 100%; margin: 0; color: var(--text); font-size: clamp(18px, 4vw, 24px); text-align: center; }
   .grid { display: grid; gap: 1.5px; align-self: center; grid-template-rows: repeat(var(--rows, 1), var(--cell-h, 100px)); position: relative; }
   .w { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .w { z-index: 1; }
+  .w { z-index: 1; container-type: size; }
   .group-frame { position: absolute; z-index: 0; border: 2px solid var(--line); border-radius: 12px; pointer-events: none; }
   .group-frame .group-title { position: absolute; z-index: 2; left: 50%; top: 0; transform: translate(-50%, -50%); max-width: calc(100% - 18px); padding: 2px 10px; border-radius: 8px; background: var(--bg); color: var(--text); font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .grid.edit .group-frame { pointer-events: auto; cursor: grab; touch-action: none; }
   .grid.edit .group-frame.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .w.button, .w.popup { padding: clamp(4px, 8%, 14px); }
   .w.button { display: block; }
-  .w.fader { padding: 0 4px; }
+  .w.fader { padding: 0 4px; gap: 4px; gap: clamp(2px, 3cqh, 8px); }
   .w.text { justify-content: center; text-align: center; }
-  .text-content { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 2px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(10px, 2.4vw, 16px); line-height: 1.2; }
+  .text-content { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 2px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; font-size: clamp(9px, 22cqmin, 28px); line-height: 1.2; }
   .w.off { opacity: .35; }
   .key {
     width: 100%; height: 100%; border: 3px solid var(--line); position: relative;
     border-radius: 10px;
     background: var(--bgc, var(--key)); color: var(--fg, var(--text));
-    font: inherit; font-size: clamp(10px, 2.4vw, 13px); line-height: 1.15; white-space: pre-line;
+    font: inherit; font-size: 13px; font-size: clamp(9px, 15cqmin, 22px); line-height: 1.15; white-space: pre-line;
     padding: 2px; cursor: pointer; touch-action: none; overflow: hidden;
   }
   .key.down { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
@@ -62,7 +62,8 @@
   /* Fader: schmaler Streifen mit Kugel. Maße über --ball / --rail anpassen */
   .track {
     --ball: 26px; --rail: 6px;
-    position: relative; flex: 1; width: 100%; max-width: 56px; min-height: 0;
+    --ball: clamp(14px, 45cqw, 44px); --rail: clamp(4px, 10cqw, 10px);
+    position: relative; flex: 1; width: 100%; max-width: 56px; max-width: clamp(24px, 80cqw, 96px); min-height: 0;
     touch-action: none; cursor: ns-resize;
   }
   .track::before { content: ""; position: absolute; left: 50%; width: var(--rail); top: calc(var(--ball) / 2); bottom: calc(var(--ball) / 2); transform: translateX(-50%); border-radius: var(--rail); background: var(--key-hi); }
@@ -70,12 +71,12 @@
   .cap { position: absolute; left: 50%; width: var(--ball); height: var(--ball); margin-left: calc(var(--ball) / -2); border-radius: 50%; background: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
   .w.off .fill { background: var(--key-hi); }
   .w.off .cap { background: var(--dim); }
-  .ico { --ico: 36px; flex: none; width: var(--ico); height: var(--ico); border-radius: 8px; overflow: hidden; background: var(--key); }
+  .ico { --ico: 36px; --ico: clamp(16px, min(60cqw, 18cqh), 72px); flex: none; width: var(--ico); height: var(--ico); border-radius: 8px; overflow: hidden; background: var(--key); }
   .ico[hidden] { display: none; }
   .ico canvas { display: block; width: 100%; height: 100%; }
-  .fader-label { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; color: var(--dim); font-size: 14px; line-height: 18px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fader-label { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; color: var(--dim); font-size: 14px; font-size: clamp(9px, 18cqw, 18px); line-height: 1.25; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fader-label[hidden] { display: none; }
-  .val { font-variant-numeric: tabular-nums; font-size: 16px; }
+  .val { flex: none; font-variant-numeric: tabular-nums; font-size: 16px; font-size: clamp(10px, 22cqw, 22px); }
   .status { text-align: center; color: var(--dim); font-size: 13px; min-height: 18px; }
   .status.err { color: var(--accent); }
   html, body { overscroll-behavior: none; }
@@ -152,8 +153,7 @@
   <form class="sheet" id="fader-form">
     <div class="head"><span>Fader-Einstellungen</span><button type="button" id="fader-close" aria-label="Schließen">✕</button></div>
     <label>Beschriftung <input id="fader-label" type="text" maxlength="32"></label>
-    <label>Companion-Variable <input id="fader-variable" type="text" required placeholder="$(x32:ch01_level)"></label>
-    <p class="hint">Format: $(Verbindungsname:Variable) oder $(custom:Name). Companion-HTTP-API muss aktiviert sein.</p>
+    <p class="hint">Der Wert kommt aus dem Text der zugeordneten Companion-Taste. Dort als Button-Text z. B. <code>$(mischpult:fader_ch_01)</code> eintragen. Steht mehr im Text, zählt die letzte Zeile mit einer Zahl.</p>
     <label>Minimum <input id="fader-min" type="number" step="any" required></label>
     <label>Maximum <input id="fader-max" type="number" step="any" required></label>
     <label>Schrittweite <input id="fader-step" type="number" min="0.0001" step="any" required></label>
@@ -181,13 +181,12 @@ const net = { online: null, lost: false };
 const GAP = 1.5;
 const FRAME_SIDE = 8, FRAME_TOP = 28, FRAME_BOTTOM = 8;
 let layout = { cols: 16, rows: 16, gridScale: 4, widgets: [], popups: {} }, keys = [], surfaceCols = 4, CELL_W = 25, CELL_H = 25;
-let variableValues = {}, variableErrors = {};
 let pickerTarget = null, pickerKeys = [];
 let editing = false, draft = null, sel = -1, selFrame = -1, W = [], PW = [];
 let editId = 'main';  // im Editor: Bereich-ID (s1, s2, ...) oder Popup-ID (p1, p2, ...)
 let activeSection = 's1';
 const popStack = [];  // geöffnete Popups, das oberste zuletzt
-const sectionsOf = (l) => (l.sections && l.sections.length ? l.sections : [{ id: 's1', title: 'Hauptlayout', ...l }]);
+const sectionsOf = (l) => (l.sections && l.sections.length ? l.sections : [l]); // ohne Bereiche: das Layout selbst (keine Kopie, sonst gehen Änderungen verloren)
 const sectionById = (l, id) => sectionsOf(l).find((s) => s.id === id) || sectionsOf(l)[0];
 const tgt = () => {
   if (draft.popups && draft.popups[editId]) return draft.popups[editId];
@@ -207,6 +206,18 @@ function parseFader(text) {
   let value = num(p[4]);
   if (value === null && /∞|oo|inf/i.test(p[4])) value = min; // "-oo" = ganz unten
   return { label: p[0], min, max, step: num(p[3]) || (max - min) / 100, value, rawValue: p[4] };
+}
+
+// Fader-Wert aus dem Button-Text (Companion ersetzt $(verbindung:variable) schon selbst).
+// Nimmt die letzte Zeile, die eine Zahl enthält; "-inf", "-oo", "∞" = Minimum.
+function faderValue(text, min) {
+  const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).reverse();
+  for (const line of lines) {
+    if (/^-?\s*(∞|oo|inf)/i.test(line)) return min;
+    const m = line.match(/[-+]?\d+(?:[.,]\d+)?/);
+    if (m) return num(m[0]);
+  }
+  return null;
 }
 
 const CLEAR_BLACK = true; // Tasten mit schwarzem Hintergrund durchsichtig darstellen (false = wie in Companion)
@@ -289,7 +300,7 @@ function faderWidget(d, el) {
   const s = { type: 'fader', ico: q('.ico'), label: q('.fader-label'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), f: null, v: null, error: '', sent: 0, dragging: false, hold: 0 };
   const fromEvent = (e) => {
     const r = s.track.getBoundingClientRect();
-    const pad = (parseFloat(getComputedStyle(s.track).getPropertyValue('--ball')) || 26) / 2; // Kugelmitte läuft zwischen den Enden
+    const pad = (s.cap.offsetHeight || 26) / 2; // Kugelmitte läuft zwischen den Enden
     const p = 1 - Math.min(1, Math.max(0, (e.clientY - r.top - pad) / (r.height - 2 * pad)));
     let v = s.f.min + p * (s.f.max - s.f.min);
     v = s.f.min + Math.round((v - s.f.min) / s.f.step) * s.f.step;
@@ -332,13 +343,13 @@ function refresh(w) {
   if (w.type === 'button') { setKey(w.b, { ...k, text: k.text || hint }); return; }
   const settings = w.d.fader;
   const p = settings
-    ? settings.variable && settings.max > settings.min && settings.step > 0
-      ? { ...settings, value: num(variableValues[settings.variable]) }
+    ? settings.max > settings.min && settings.step > 0
+      ? { ...settings, value: faderValue(k.text, settings.min) }
       : null
     : parseFader(k.text);
   w.f = p;
   w.v = p ? p.value : null;
-  w.error = settings ? variableErrors[settings.variable] || '' : '';
+  w.error = settings && p && p.value === null && (k.text || '').trim() ? `Keine Zahl im Button-Text: ${k.text}` : '';
   w.el.title = settings ? settings.label || '' : '';
   w.el.classList.toggle('off', !p);
   w.ico.hidden = !k.bitmap || (settings && !settings.showIcon);
@@ -375,25 +386,40 @@ function fitFrames(g, L) {
     if (d) placeFrame(el, d, g);
   });
 }
+// Raster in den freien Platz einpassen: Zellen quadratisch, begrenzt durch Breite UND Höhe
 function fit() {
-  const L = cur(), g = $('grid');
-  const cw = (g.parentElement.clientWidth - GAP * (L.cols - 1)) / L.cols;
-  const ch = cw;
-  CELL_W = Math.max(1, cw);
-  CELL_H = CELL_W;
-  sizeGrid(g, L, cw, ch);
+  const L = cur(), g = $('grid'), m = g.parentElement;
+  if (!L) return;
+  const gap = parseFloat(getComputedStyle(m).rowGap) || 0;
+  let used = 0;
+  for (const c of m.children) if (c !== g && c.offsetParent !== null) used += c.offsetHeight + gap;
+  const framed = (L.groups || []).length > 0; // Rahmen ragen über das Raster hinaus
+  const padTop = framed ? FRAME_TOP : 0, padBottom = framed ? FRAME_BOTTOM : 0, padSide = framed ? FRAME_SIDE : 0;
+  g.style.marginTop = padTop + 'px';
+  g.style.marginBottom = padBottom + 'px';
+  const availW = m.clientWidth - 2 * padSide;
+  const availH = m.clientHeight - used - padTop - padBottom;
+  const cw = (availW - GAP * (L.cols - 1)) / L.cols;
+  const ch = (availH - GAP * (L.rows - 1)) / L.rows;
+  const cell = Math.max(4, Math.floor(Math.min(cw, ch) * 10) / 10);
+  CELL_W = CELL_H = cell;
+  sizeGrid(g, L, cell, cell);
   fitFrames(g, L);
   fitPopup();
 }
 function fitPopup() {
   const p = layout.popups && layout.popups[popStack[popStack.length - 1]];
   if (!p || $('pop').hidden) return;
-  const cw = (Math.min(innerWidth - 56, 640) - GAP * (p.cols - 1)) / p.cols;
-  const ch = (innerHeight - 160 - GAP * (p.rows - 1)) / p.rows;
-  sizeGrid($('popgrid'), p, cw, ch);
+  const framed = (p.groups || []).length > 0;
+  const cw = (Math.min(innerWidth - 56, 960) - (framed ? 2 * FRAME_SIDE : 0) - GAP * (p.cols - 1)) / p.cols;
+  const ch = (innerHeight - 140 - (framed ? FRAME_TOP + FRAME_BOTTOM : 0) - GAP * (p.rows - 1)) / p.rows;
+  const cell = Math.max(4, Math.floor(Math.min(cw, ch) * 10) / 10);
+  $('popgrid').style.marginTop = (framed ? FRAME_TOP : 0) + 'px';
+  sizeGrid($('popgrid'), p, cell, cell);
   fitFrames($('popgrid'), p);
 }
 addEventListener('resize', fit);
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => fit()); ro.observe(document.querySelector('main')); ro.observe($('tools')); }
 
 function fillGrid(g, L, list, edit) {
   g.innerHTML = ''; list.length = 0;
@@ -468,7 +494,6 @@ function openFaderSettings(d) {
   const legacy = parseFader((keys[d.key] || {}).text);
   const settings = d.fader || {};
   $('fader-label').value = settings.label ?? legacy?.label ?? '';
-  $('fader-variable').value = settings.variable ?? (/^\$\(.+\)$/.test(legacy?.rawValue || '') ? legacy.rawValue : '');
   $('fader-min').value = settings.min ?? legacy?.min ?? 0;
   $('fader-max').value = settings.max ?? legacy?.max ?? 100;
   $('fader-step').value = settings.step ?? legacy?.step ?? 1;
@@ -525,16 +550,14 @@ $('button-picker').addEventListener('click', (e) => { if (e.target === $('button
 $('fader-form').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!faderSettingsTarget) return;
-  const variable = $('fader-variable'), minInput = $('fader-min'), maxInput = $('fader-max'), stepInput = $('fader-step');
-  const expression = variable.value.trim(), min = Number(minInput.value), max = Number(maxInput.value), step = Number(stepInput.value);
-  variable.setCustomValidity(/^\$\(([^:()]+):([^()]+)\)$/.test(expression) ? '' : 'Format: $(connection:variable) oder $(custom:name)');
+  const minInput = $('fader-min'), maxInput = $('fader-max'), stepInput = $('fader-step');
+  const min = Number(minInput.value), max = Number(maxInput.value), step = Number(stepInput.value);
   minInput.setCustomValidity(minInput.value && Number.isFinite(min) && max > min ? '' : 'Minimum muss kleiner als Maximum sein.');
   maxInput.setCustomValidity(maxInput.value && Number.isFinite(max) && max > min ? '' : 'Maximum muss größer als Minimum sein.');
   stepInput.setCustomValidity(stepInput.value && Number.isFinite(step) && step > 0 ? '' : 'Schrittweite muss größer als 0 sein.');
   if (! $('fader-form').reportValidity()) return;
   faderSettingsTarget.fader = {
     label: $('fader-label').value.trim(),
-    variable: expression,
     min,
     max,
     step,
@@ -743,7 +766,7 @@ function add(type) {
   const used = new Set(t.widgets.map((w) => w.key));
   const key = type === 'popup' || type === 'text' ? -1 : [...Array(keys.length).keys()].find((k) => !used.has(k)) ?? 0;
   const d = { type, key, x: 0, y: 0, w, h };
-  if (type === 'fader') d.fader = { label: '', variable: '', min: 0, max: 100, step: 1, showIcon: true };
+  if (type === 'fader') d.fader = { label: '', min: 0, max: 100, step: 1, showIcon: true };
   if (type === 'text') d.text = '';
   for (let y = 0; y + h <= 48; y++) {
     for (let x = 0; x + w <= t.cols; x++) {
@@ -857,7 +880,7 @@ function renderTools() {
       d.type = e.target.value;
       if (d.type === 'popup') { d.popup = d.popup || Object.keys(pops)[0] || newPopup(); d.label = d.label || ''; d.color = d.color || ''; }
       else { delete d.popup; delete d.label; delete d.color; if (d.type !== 'text' && d.key < 0) d.key = 0; }
-      if (d.type === 'fader') d.fader = d.fader || { label: '', variable: '', min: 0, max: 100, step: 1, showIcon: true };
+      if (d.type === 'fader') d.fader = d.fader || { label: '', min: 0, max: 100, step: 1, showIcon: true };
       else delete d.fader;
       if (d.type === 'text') { d.key = -1; d.text = d.text || ''; }
       else delete d.text;
@@ -901,11 +924,6 @@ socket.on('keys:preview', (preview) => {
   if (!pickerTarget) return;
   pickerKeys = preview;
   renderButtonPicker();
-});
-socket.on('fader-values', ({ values, errors }) => {
-  variableValues = values || {};
-  variableErrors = errors || {};
-  [...W, ...PW].forEach((w) => { if (w.type === 'fader') refresh(w); });
 });
 function renderStatus() {
   const el = $('status');

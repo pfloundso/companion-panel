@@ -45,7 +45,6 @@ function cleanGrid(l) {
       const min = value(f.min, 0), max = value(f.max, 100), step = value(f.step, 1);
       o.fader = {
         label: String(f.label || '').slice(0, 32),
-        variable: String(f.variable || '').slice(0, 160),
         min,
         max: max > min ? max : min + 100,
         step: step > 0 ? step : 1,
@@ -187,61 +186,6 @@ function connect() {
   sock.on('error', (e) => console.error('Satellite:', e.message));
   sock.on('close', () => { clearInterval(pingTimer); setOnline(false); setTimeout(connect, 2000); });
 }
-
-const variableErrors = new Map();
-let pollingVariables = false;
-function readCompanionVariable(variable) {
-  const match = /^\$\(([^:()]+):([^)]+)\)$/.exec(variable.trim());
-  if (!match) return Promise.reject(new Error('Ungültiges Variablenformat'));
-  const [, scope, name] = match;
-  const route = scope === 'custom'
-    ? `/api/custom-variable/${encodeURIComponent(name)}/value`
-    : `/api/variable/${encodeURIComponent(scope)}/${encodeURIComponent(name)}/value`;
-  return new Promise((resolve, reject) => {
-    const request = http.get({
-      host: S.host,
-      port: (cfg.api && cfg.api.httpPort) || 8000,
-      path: route,
-      timeout: 3000,
-    }, (response) => {
-      let body = '';
-      response.setEncoding('utf8');
-      response.on('data', (chunk) => { body += chunk; });
-      response.on('end', () => {
-        if (response.statusCode !== 200) reject(new Error(`Companion HTTP ${response.statusCode}: ${body || response.statusMessage}`));
-        else resolve(body.trim());
-      });
-    });
-    request.on('timeout', () => request.destroy(new Error('Companion-Variablenabfrage hat das Zeitlimit überschritten')));
-    request.on('error', reject);
-  });
-}
-async function pollFaderVariables() {
-  if (pollingVariables) return;
-  pollingVariables = true;
-  try {
-    const variables = [...new Set(allWidgets()
-      .filter((w) => w.type === 'fader' && w.fader && w.fader.variable)
-      .map((w) => w.fader.variable))];
-    const values = {}, errors = {};
-    await Promise.all(variables.map(async (variable) => {
-      try {
-        values[variable] = await readCompanionVariable(variable);
-        variableErrors.delete(variable);
-      } catch (error) {
-        const message = error.message || String(error);
-        errors[variable] = message;
-        if (variableErrors.get(variable) !== message) console.error(`Fader-Variable ${variable}:`, message);
-        variableErrors.set(variable, message);
-      }
-    }));
-    io.emit('fader-values', { values, errors });
-  } finally {
-    pollingVariables = false;
-  }
-}
-setInterval(pollFaderVariables, 1000);
-pollFaderVariables();
 
 // ---- Browser ----
 io.on('connection', (socket) => {
