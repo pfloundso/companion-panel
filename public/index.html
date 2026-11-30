@@ -74,8 +74,10 @@
   .ico { --ico: 36px; --ico: clamp(16px, min(60cqw, 18cqh), 72px); flex: none; width: var(--ico); height: var(--ico); border-radius: 8px; overflow: hidden; background: var(--key); }
   .ico[hidden] { display: none; }
   .ico canvas { display: block; width: 100%; height: 100%; }
+  .ico.down { outline: 2px solid var(--accent); outline-offset: -2px; filter: brightness(1.35); }
   .fader-label { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; color: var(--dim); font-size: 14px; font-size: clamp(9px, 18cqw, 18px); line-height: 1.25; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fader-label[hidden] { display: none; }
+  .fader-label.down { color: var(--accent); }
   .val { flex: none; font-variant-numeric: tabular-nums; font-size: 16px; font-size: clamp(10px, 22cqw, 22px); }
   .status { text-align: center; color: var(--dim); font-size: 13px; min-height: 18px; }
   .status.err { color: var(--accent); }
@@ -300,6 +302,28 @@ function faderWidget(d, el) {
   el.innerHTML = '<div class="val">–</div><div class="track"><div class="fill"></div><div class="cap"></div></div><div class="ico" hidden><canvas></canvas></div><div class="fader-label" hidden></div>';
   const q = (c) => el.querySelector(c);
   const s = { type: 'fader', ico: q('.ico'), label: q('.fader-label'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), f: null, v: null, error: '', sent: 0, dragging: false, hold: 0, lastSentValue: null, lastSentAt: -Infinity, sendTimer: 0 };
+  const bindPress = (target) => {
+    let pressed = false;
+    const release = () => {
+      if (!pressed) return;
+      pressed = false;
+      target.classList.remove('down');
+      socket.emit('press', { k: d.key, action: 'up' });
+    };
+    target.addEventListener('pointerdown', (e) => {
+      if (editing || pressed) return;
+      e.preventDefault();
+      target.setPointerCapture(e.pointerId);
+      pressed = true;
+      target.classList.add('down');
+      socket.emit('press', { k: d.key, action: 'down' });
+    });
+    target.addEventListener('pointerup', release);
+    target.addEventListener('pointercancel', release);
+    target.addEventListener('lostpointercapture', release);
+  };
+  bindPress(s.ico);
+  bindPress(s.label);
   const fromEvent = (e) => {
     const r = s.track.getBoundingClientRect();
     const pad = (s.cap.offsetHeight || 26) / 2; // Kugelmitte läuft zwischen den Enden
