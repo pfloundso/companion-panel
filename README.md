@@ -30,8 +30,8 @@ Oben links auf ✎ tippen (nicht im Kiosk-Modus, also in einem normalen Browser 
 - "Speichern" schreibt `layout.json` neben `server.js`. Alle verbundenen Browser, auch ein Kiosk-Panel, übernehmen das Layout sofort.
   Ohne `layout.json` gilt das Standardlayout aus `config.json`. Datei löschen = zurücksetzen.
 
-Jedes Widget ist an eine der `buttons` + `faders` Satellite-Tasten gebunden. Ein Button zeigt Bild, Text und Farbe dieser Taste,
-ein Fader liest ihren Text im Format `Label|min|max|step|wert` (siehe unten).
+Jedes Widget ist an eine der `buttons` + `faders` Satellite-Tasten gebunden. Ein Button zeigt Bild, Text und Farbe dieser Taste;
+ein Fader sendet und empfängt seine Werte über Satellite-Variablen, sofern Companion Satellite-API 1.7.0 oder neuer unterstützt.
 Bitmaps schickt der Server nur für Tasten, die als Button angezeigt werden.
 
 ## Popups
@@ -55,7 +55,7 @@ Bild, Beschriftung und Farbe der Tasten kommen aus Companion
 `faders` reserviert zusätzliche Tasten für das Satellite-Surface und erzeugt im Standardlayout Fader-Widgets auf diesen Tasten. In einem gespeicherten Layout kannst du Fader-Widgets unabhängig davon an eine beliebige verfügbare Taste binden.
 
 - Fader-Einstellungen wie Name, Minimum, Maximum und Schrittweite bearbeitest du im Edit-Modus über das Fader-Widget.
-- Der aktuelle Wert kommt aus dem Text der zugeordneten Companion-Taste. Trag dort als Button-Text die Variable ein, z. B. `$(mischpult:fader_ch_01)`. Companion setzt den Wert ein und schickt ihn per Satellite, eine HTTP-API ist nicht nötig. Steht mehr im Text (z. B. `Mic 1\n$(mischpult:fader_ch_01)`), zählt die letzte Zeile mit einer Zahl; `-inf`/`-oo` steht für das Minimum.
-- Ab Companion 5.1 werden mehrere Rasten in einer Nachricht gesendet, bei älteren Versionen einzeln.
-- Am Encoder-Button in Companion die Rotary-Aktionen aktivieren und Rotate-left / Rotate-right belegen.
+- Ab Satellite-API 1.7.0 meldet das Panel für jeden Fader eine Input-Variable (`fader_1`, `fader_2` usw.) an Companion an und sendet beim Ziehen den absoluten Wert mit maximal 25 Updates pro Sekunde. Nutze die Surface-Input-Variable in Companion als benutzerdefinierte Variable und löse bei Änderungen die passende Mischpult-Aktion zum Setzen des absoluten Pegels aus. Das Modul muss Variablen oder Ausdrücke im Wertfeld unterstützen.
+- Zusätzlich wird eine Output-Variable (`fader_1_value` usw.) registriert. Ist dafür in Companion ein Ausdruck konfiguriert, bewegt dessen Rückmeldung den Fader direkt; der Button-Text ist dann nicht erforderlich. Ohne Rückmeldung kann der Button-Text weiterhin den aktuellen Wert liefern: z. B. `$(mischpult:fader_ch_01)`. Bei mehrzeiligem Text zählt die letzte Zeile mit einer Zahl; `-inf`/`-oo` steht für das Minimum.
+- Bei älteren Satellite-APIs bleiben die bisherigen relativen Encoder-Rasten verfügbar. Aktiviere dafür am Encoder-Button in Companion die Rotary-Aktionen und belege Rotate-left / Rotate-right.
 - Namen unter dem Fader antippen = Encoder drücken.

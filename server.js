@@ -51,6 +51,10 @@ function cleanGrid(l) {
         showIcon: f.showIcon !== false,
       };
     }
+    if (type === 'fader') {
+      if (typeof w.inputVariableId === 'string' && /^fader_\d+$/.test(w.inputVariableId)) o.inputVariableId = w.inputVariableId;
+      if (typeof w.outputVariableId === 'string' && /^fader_\d+_value$/.test(w.outputVariableId)) o.outputVariableId = w.outputVariableId;
+    }
     return o;
   });
   const groups = (Array.isArray(l.groups) ? l.groups : []).slice(0, 32).map((g) => {
@@ -74,6 +78,20 @@ function cleanLayout(l) {
     const p = src[id] || {};
     out.popups[id] = { ...cleanGrid(p), title: String(p.title || id).slice(0, 24), close: p.close === true };
   });
+  const usedIds = new Set();
+  let nextId = 1;
+  for (const w of [...out.widgets, ...Object.values(out.popups).flatMap((p) => p.widgets)]) {
+    if (w.type !== 'fader') continue;
+    const inputId = w.inputVariableId, outputId = w.outputVariableId;
+    if (!inputId || !outputId || usedIds.has(inputId) || usedIds.has(outputId)) {
+      while (usedIds.has(`fader_${nextId}`) || usedIds.has(`fader_${nextId}_value`)) nextId++;
+      w.inputVariableId = `fader_${nextId}`;
+      w.outputVariableId = `fader_${nextId}_value`;
+      nextId++;
+    }
+    usedIds.add(w.inputVariableId);
+    usedIds.add(w.outputVariableId);
+  }
   return out;
 }
 function defaultLayout() {
@@ -84,7 +102,7 @@ function defaultLayout() {
   return { cols: cfg.columns * 4, rows: (fy + 3) * 4, widgets, popups: {}, gridScale: 4 };
 }
 let layout;
-try { layout = cleanLayout(JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'))); } catch (e) { layout = defaultLayout(); }
+try { layout = cleanLayout(JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'))); } catch (e) { layout = cleanLayout(defaultLayout()); }
 
 // Im normalen Betrieb nur verwendete Bitmaps senden; die Button-Auswahl fordert separat kleine Vorschauen an.
 const SMALL = 64;
@@ -130,10 +148,51 @@ function applyKey(k, text, color, textColor, bitmap = null) {
 }
 
 // ---- Satellite-Verbindung zu Companion ----
-let sock = null, pingTimer = null, buf = '', caps = {};
+let sock = null, pingTimer = null, buf = '', caps = {}, variableSupport = false;
 const send = (line) => { if (sock && !sock.destroyed) sock.write(line + '\n'); };
 const setOnline = (v) => { if (v !== online) { online = v; io.emit('status', v); } };
 const txt = (b64) => (b64 ? Buffer.from(b64, 'base64').toString('utf8').replace(/\\n/g, '\n') : '');
+function faderWidgets() {
+  return [...layout.widgets, ...Object.values(layout.popups || {}).flatMap((p) => p.widgets)]
+    .filter((w) => w.type === 'fader');
+}
+function variableDefinitions() {
+  return faderWidgets().flatMap((w, index) => {
+    const label = (w.fader && w.fader.label) || `Fader ${index + 1}`;
+    return [
+      { id: w.inputVariableId, type: 'input', name: `${label} – Eingabe`, description: 'Absoluter Faderwert' },
+      { id: w.outputVariableId, type: 'output', name: `${label} – Rückmeldung`, description: 'Absoluter Faderwert' },
+    ];
+  });
+}
+function registerDevice() {
+  const variables = variableSupport ? ` VARIABLES="${Buffer.from(JSON.stringify(variableDefinitions())).toString('base64')}"` : '';
+  send(`ADD-DEVICE DEVICEID=${S.deviceId} PRODUCT_NAME="${S.productName}" KEYS_TOTAL=${TOTAL} KEYS_PER_ROW=${SURFACE_COLUMNS} BITMAPS=${cfg.bitmapSize || 72} COLORS=hex TEXT=true BRIGHTNESS=false${variables}`);
+}
+const faderSendStates = new Map();
+function sendFaderValue(variable, value) {
+  let state = faderSendStates.get(variable);
+  if (!state) {
+    state = { lastSentAt: -Infinity, pending: undefined, timer: null };
+    faderSendStates.set(variable, state);
+  }
+  state.pending = value;
+  const flush = () => {
+    state.timer = null;
+    if (state.pending === undefined) return;
+    const pending = state.pending;
+    state.pending = undefined;
+    send(`SET-VARIABLE-VALUE DEVICEID=${S.deviceId} VARIABLE="${variable}" VALUE="${Buffer.from(String(pending)).toString('base64')}"`);
+    state.lastSentAt = Date.now();
+  };
+  const wait = 40 - (Date.now() - state.lastSentAt);
+  if (wait <= 0) {
+    if (state.timer) clearTimeout(state.timer);
+    flush();
+  } else if (!state.timer) {
+    state.timer = setTimeout(flush, wait);
+  }
+}
 
 function parseLine(line) {
   const sp = line.indexOf(' ');
@@ -149,7 +208,11 @@ function handle(line) {
   switch (cmd) {
     case 'BEGIN':
       console.log(`Companion ${args.CompanionVersion}, Satellite-API ${args.ApiVersion}`);
-      send(`ADD-DEVICE DEVICEID=${S.deviceId} PRODUCT_NAME="${S.productName}" KEYS_TOTAL=${TOTAL} KEYS_PER_ROW=${SURFACE_COLUMNS} BITMAPS=${cfg.bitmapSize || 72} COLORS=hex TEXT=true BRIGHTNESS=false`);
+      const apiVersion = (args.ApiVersion || '').match(/^(\d+)\.(\d+)\.(\d+)/);
+      variableSupport = !!apiVersion && (Number(apiVersion[1]) > 1 || (Number(apiVersion[1]) === 1 && Number(apiVersion[2]) >= 7));
+      if (!variableSupport) console.warn('Satellite-Variablen nicht verfügbar (benötigt API 1.7.0 oder neuer). Fader verwenden Encoder-Rasten.');
+      io.emit('fader:variables', variableSupport);
+      registerDevice();
       break;
     case 'CAPS': caps = args; break;
     case 'PING': send(`PONG ${rest}`); break;
@@ -165,6 +228,13 @@ function handle(line) {
     case 'KEYS-CLEAR':
       for (let k = 0; k < TOTAL; k++) applyKey(k, '', null, null);
       break;
+    case 'VARIABLE-VALUE': {
+      const def = variableDefinitions().find((v) => v.type === 'output' && v.id === args.VARIABLE);
+      if (def && args.VALUE !== undefined) {
+        io.emit('fader:remote-value', { variable: args.VARIABLE, value: txt(args.VALUE) });
+      }
+      break;
+    }
     case 'ERROR': console.error('Satellite:', rest); break;
   }
 }
@@ -189,7 +259,7 @@ function connect() {
 
 // ---- Browser ----
 io.on('connection', (socket) => {
-  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online });
+  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online, variablesSupported: variableSupport });
   const held = new Set(); // gedrückte Tasten dieses Browsers
 
   const validKey = (k) => Number.isInteger(k) && k >= 0 && k < TOTAL;
@@ -217,9 +287,20 @@ io.on('connection', (socket) => {
       left -= n;
     }
   });
+  socket.on('fader:value', ({ variable, value }) => {
+    if (!variableSupport || typeof variable !== 'string' || !Number.isFinite(value)) return;
+    if (!faderWidgets().some((w) => w.inputVariableId === variable)) return;
+    sendFaderValue(variable, value);
+  });
   socket.on('layout:save', (l) => {
     layout = cleanLayout(l || {});
+    for (const state of faderSendStates.values()) if (state.timer) clearTimeout(state.timer);
+    faderSendStates.clear();
     fs.writeFile(LAYOUT_FILE, JSON.stringify(layout, null, 2), (e) => e && console.error('layout.json:', e.message));
+    if (variableSupport) {
+      send(`REMOVE-DEVICE DEVICEID=${S.deviceId}`);
+      registerDevice();
+    }
     io.emit('layout', { layout, keys: pubKeys() });
   });
   socket.on('disconnect', () => { for (const k of held) send(`KEY-PRESS DEVICEID=${S.deviceId} KEY=${k} PRESSED=false`); held.clear(); });

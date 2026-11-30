@@ -153,7 +153,7 @@
   <form class="sheet" id="fader-form">
     <div class="head"><span>Fader-Einstellungen</span><button type="button" id="fader-close" aria-label="Schließen">✕</button></div>
     <label>Beschriftung <input id="fader-label" type="text" maxlength="32"></label>
-    <p class="hint">Der Wert kommt aus dem Text der zugeordneten Companion-Taste. Dort als Button-Text z. B. <code>$(mischpult:fader_ch_01)</code> eintragen. Steht mehr im Text, zählt die letzte Zeile mit einer Zahl.</p>
+    <p class="hint">Mit Satellite-API ab 1.7 sendet der Fader absolute Werte über eine Input-Variable und kann seinen Wert über eine Output-Variable zurückbekommen. Ohne diese Unterstützung kommen Werte weiterhin aus dem Text der zugeordneten Companion-Taste.</p>
     <label>Minimum <input id="fader-min" type="number" step="any" required></label>
     <label>Maximum <input id="fader-max" type="number" step="any" required></label>
     <label>Schrittweite <input id="fader-step" type="number" min="0.0001" step="any" required></label>
@@ -181,6 +181,8 @@ const net = { online: null, lost: false };
 const GAP = 1.5;
 const FRAME_SIDE = 8, FRAME_TOP = 28, FRAME_BOTTOM = 8;
 let layout = { cols: 16, rows: 16, gridScale: 4, widgets: [], popups: {} }, keys = [], surfaceCols = 4, CELL_W = 25, CELL_H = 25;
+let variablesSupported = false;
+const remoteFaderValues = new Map();
 let pickerTarget = null, pickerKeys = [];
 let editing = false, draft = null, sel = -1, selFrame = -1, W = [], PW = [];
 let editId = 'main';  // im Editor: Bereich-ID (s1, s2, ...) oder Popup-ID (p1, p2, ...)
@@ -297,7 +299,7 @@ function show(s) {
 function faderWidget(d, el) {
   el.innerHTML = '<div class="val">–</div><div class="track"><div class="fill"></div><div class="cap"></div></div><div class="ico" hidden><canvas></canvas></div><div class="fader-label" hidden></div>';
   const q = (c) => el.querySelector(c);
-  const s = { type: 'fader', ico: q('.ico'), label: q('.fader-label'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), f: null, v: null, error: '', sent: 0, dragging: false, hold: 0 };
+  const s = { type: 'fader', ico: q('.ico'), label: q('.fader-label'), track: q('.track'), fill: q('.fill'), cap: q('.cap'), val: q('.val'), f: null, v: null, error: '', sent: 0, dragging: false, hold: 0, lastSentValue: null, lastSentAt: -Infinity, sendTimer: 0 };
   const fromEvent = (e) => {
     const r = s.track.getBoundingClientRect();
     const pad = (s.cap.offsetHeight || 26) / 2; // Kugelmitte läuft zwischen den Enden
@@ -306,10 +308,30 @@ function faderWidget(d, el) {
     v = s.f.min + Math.round((v - s.f.min) / s.f.step) * s.f.step;
     return Math.min(s.f.max, Math.max(s.f.min, +v.toFixed(4)));
   };
+  const emitValue = () => {
+    s.sendTimer = 0;
+    if (s.v === null || s.v === s.lastSentValue) return;
+    socket.emit('fader:value', { variable: d.inputVariableId, value: s.v });
+    s.lastSentValue = s.v;
+    s.lastSentAt = performance.now();
+  };
+  const scheduleValue = () => {
+    const wait = 40 - (performance.now() - s.lastSentAt);
+    if (wait <= 0) {
+      clearTimeout(s.sendTimer);
+      emitValue();
+    } else if (!s.sendTimer) {
+      s.sendTimer = setTimeout(emitValue, wait);
+    }
+  };
   const move = (e) => {
     const v = fromEvent(e);
     s.v = v;
     draw(s, v);
+    if (variablesSupported && d.inputVariableId) {
+      scheduleValue();
+      return;
+    }
     const n = Math.round((v - s.sent) / s.f.step);
     if (n) { s.sent += n * s.f.step; socket.emit('rotate', { k: d.key, clicks: n }); }
   };
@@ -321,6 +343,7 @@ function faderWidget(d, el) {
   const end = () => {
     if (!s.dragging) return;
     s.dragging = false;
+    if (variablesSupported && d.inputVariableId && s.v !== null && s.v !== s.lastSentValue) scheduleValue();
     s.hold = performance.now() + 600;
     setTimeout(() => { if (!s.dragging) show(s); }, 650);
   };
@@ -342,14 +365,17 @@ function refresh(w) {
   const hint = editing ? `Taste ${w.d.key}` : '';
   if (w.type === 'button') { setKey(w.b, { ...k, text: k.text || hint }); return; }
   const settings = w.d.fader;
+  const faderText = w.d.outputVariableId && remoteFaderValues.has(w.d.outputVariableId)
+    ? remoteFaderValues.get(w.d.outputVariableId)
+    : k.text;
   const p = settings
     ? settings.max > settings.min && settings.step > 0
-      ? { ...settings, value: faderValue(k.text, settings.min) }
+      ? { ...settings, value: faderValue(faderText, settings.min) }
       : null
-    : parseFader(k.text);
+    : parseFader(faderText);
   w.f = p;
   w.v = p ? p.value : null;
-  w.error = settings && p && p.value === null && (k.text || '').trim() ? `Keine Zahl im Button-Text: ${k.text}` : '';
+  w.error = settings && p && p.value === null && String(faderText || '').trim() ? `Kein Zahlenwert für den Fader: ${faderText}` : '';
   w.el.title = settings ? settings.label || '' : '';
   w.el.classList.toggle('off', !p);
   w.ico.hidden = !k.bitmap || (settings && !settings.showIcon);
@@ -902,8 +928,9 @@ function renderTools() {
 }
 
 // ---------- Socket ----------
-socket.on('init', ({ columns, layout: l, keys: ks, online }) => {
+socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported }) => {
   surfaceCols = columns; layout = l; keys = ks;
+  variablesSupported = supported === true;
   editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; popStack.length = 0;
   build();
   setStatus(online);
@@ -911,6 +938,11 @@ socket.on('init', ({ columns, layout: l, keys: ks, online }) => {
 socket.on('layout', ({ layout: l, keys: ks }) => {
   layout = l; keys = ks; popStack.length = 0;
   if (editing) W.forEach(refresh); else build();
+});
+socket.on('fader:variables', (supported) => { variablesSupported = supported === true; });
+socket.on('fader:remote-value', ({ variable, value }) => {
+  remoteFaderValues.set(variable, value);
+  [...W, ...PW].filter((w) => w.type === 'fader' && w.d.outputVariableId === variable).forEach(refresh);
 });
 socket.on('key', ({ k, ...b }) => {
   keys[k] = b;

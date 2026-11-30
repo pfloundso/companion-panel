@@ -18,13 +18,14 @@
       "w": 3,
       "h": 10,
       "fader": {
-        "label": "Mic 1",
-        "variable": "$(mischpult:fader_ch_01)",
+        "label": "Beamer",
         "min": 0,
         "max": 100,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_1",
+      "outputVariableId": "fader_1_value"
     },
     {
       "type": "button",
@@ -67,12 +68,13 @@
       "h": 13,
       "fader": {
         "label": "Mic 1",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_2",
+      "outputVariableId": "fader_2_value"
     },
     {
       "type": "fader",
@@ -83,12 +85,13 @@
       "h": 13,
       "fader": {
         "label": "Mic 2",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_3",
+      "outputVariableId": "fader_3_value"
     },
     {
       "type": "fader",
@@ -99,12 +102,13 @@
       "h": 13,
       "fader": {
         "label": "Mic 3",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_4",
+      "outputVariableId": "fader_4_value"
     },
     {
       "type": "fader",
@@ -115,12 +119,13 @@
       "h": 13,
       "fader": {
         "label": "Mic 4",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_5",
+      "outputVariableId": "fader_5_value"
     },
     {
       "type": "fader",
@@ -131,12 +136,13 @@
       "h": 13,
       "fader": {
         "label": "PC",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_6",
+      "outputVariableId": "fader_6_value"
     },
     {
       "type": "fader",
@@ -146,13 +152,14 @@
       "w": 3,
       "h": 13,
       "fader": {
-        "label": "",
-        "variable": "$(mischpult:fader_ch_01)",
+        "label": "Beamer",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_7",
+      "outputVariableId": "fader_7_value"
     },
     {
       "type": "fader",
@@ -162,13 +169,14 @@
       "w": 3,
       "h": 13,
       "fader": {
-        "label": "",
-        "variable": "$(mischpult:fader_ch_01)",
+        "label": "Extern",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_8",
+      "outputVariableId": "fader_8_value"
     },
     {
       "type": "fader",
@@ -178,13 +186,14 @@
       "w": 3,
       "h": 13,
       "fader": {
-        "label": "",
-        "variable": "$(mischpult:fader_ch_01)",
+        "label": "Main",
         "min": -90,
         "max": 10,
         "step": 1,
         "showIcon": true
-      }
+      },
+      "inputVariableId": "fader_9",
+      "outputVariableId": "fader_9_value"
     },
     {
       "type": "fader",
@@ -195,12 +204,13 @@
       "h": 10,
       "fader": {
         "label": "Lichterkette",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": 0,
         "max": 100,
         "step": 1,
         "showIcon": false
-      }
+      },
+      "inputVariableId": "fader_10",
+      "outputVariableId": "fader_10_value"
     },
     {
       "type": "fader",
@@ -211,12 +221,13 @@
       "h": 10,
       "fader": {
         "label": "Raum",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": 0,
         "max": 100,
         "step": 1,
         "showIcon": false
-      }
+      },
+      "inputVariableId": "fader_11",
+      "outputVariableId": "fader_11_value"
     },
     {
       "type": "fader",
@@ -227,12 +238,13 @@
       "h": 10,
       "fader": {
         "label": "Bühne",
-        "variable": "$(mischpult:fader_ch_01)",
         "min": 0,
         "max": 100,
         "step": 1,
         "showIcon": false
-      }
+      },
+      "inputVariableId": "fader_12",
+      "outputVariableId": "fader_12_value"
     },
     {
       "type": "button",
