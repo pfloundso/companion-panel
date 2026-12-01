@@ -62,3 +62,19 @@ Bild, Beschriftung und Farbe der Tasten kommen aus Companion
 - Die Variablen-IDs (`fader_1` usw.) bleiben beim Speichern stabil, damit Companion-Zuordnungen nicht kaputtgehen. Der Zähler `nextFaderId` in `layout.json` sorgt dafür, dass die ID eines gelöschten Faders nicht neu vergeben wird. Das Panel meldet das Surface nur dann neu an, wenn sich die Fader-Variablen ändern (neuer oder gelöschter Fader, neuer Name).
 - Der Server merkt sich die letzten Rückmeldewerte, ein neu geladener Browser zeigt die Fader also sofort richtig an.
 - Fader-Icon oder Beschriftung antippen = die zugeordnete Companion-Taste drücken.
+
+## System an/aus (Sperre)
+
+Das Panel kann ein System (Mischpult, Licht, ...) ein- und ausschalten und bleibt gesperrt, bis es an ist. Dafür gibt es in Companion je eine Taste, die die nötigen Aktionen ausführt, das Panel drückt sie nur.
+
+- Im Builder unter "⏻ System": "An/Aus-Sperre aktiv", Name, Einschalten-Taste, Ausschalten-Taste (Auswahl wie bei Buttons), "Ausschalten bestätigen". Gespeichert wird das in `layout.json` (`power`). Solange die Sperre aus ist, ändert sich nichts.
+- Ist das System aus, deckt ein Sperrbildschirm das ganze Panel ab: großer Knopf "Einschalten", beim Hochfahren und Herunterfahren ein Wartezustand. Im Editor (✎) ist die Sperre aus, damit man das Layout bearbeiten kann.
+- Ist das System an, steht über dem Layout eine kleine Leiste "<Name> an – Ausschalten" (mit Rückfrage, wenn eingestellt).
+- Der Server setzt die Sperre auch selbst durch: Solange das System nicht an ist, werden Tastendrücke, Fader und Rasten aus dem Browser verworfen (Loslassen bleibt erlaubt). Das gilt für alle verbundenen Browser.
+
+### Woher kommt der Zustand?
+
+1. **Rückmeldung aus Companion (empfohlen).** Bei aktivierter Sperre meldet das Panel eine Output-Variable `system_state` ("<Name> – Zustand") an. Setzt du in Companion dafür einen Ausdruck, z. B. `$(custom:system)`, gilt dessen Wert: `an`, `aus`, `startet`, `stoppt` (auch `on`, `off`, `1`, `0`). Lass die Einschalten- und Ausschalten-Taste die benutzerdefinierte Variable setzen, z. B. erst `startet`, dann die Aktionen mit Pausen, am Ende `an`. Das Panel zeigt dann genau den Ablauf, und auch eine Companion-Taste an anderer Stelle hält das Panel synchron. Das braucht Satellite-API 1.7.0 oder neuer.
+2. **Ohne Rückmeldung** merkt sich das Panel, was es selbst geschaltet hat. "Hochfahren (s)" und "Herunterfahren (s)" im Builder bestimmen, wie lange der Wartezustand angezeigt wird (0 = sofort fertig).
+
+Der letzte Zustand (an/aus) liegt in `power-state.json` neben `server.js`, damit ein Neustart des Servers mitten im Betrieb nicht sperrt. Ohne Datei startet das Panel gesperrt. Stimmt der Zustand nicht (z. B. System läuft schon), hilft auf dem Sperrbildschirm "Ist bereits an".

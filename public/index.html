@@ -81,6 +81,32 @@
   .fs[hidden], body.kiosk .fs { display: none; }
   body.kiosk, body.kiosk * { cursor: none !important; }
   /* Overlay-Builder */
+  /* System an/aus: Sperrbildschirm und Leiste mit Ausschalten */
+  #sys { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); text-align: center; }
+  #sys[hidden] { display: none; }
+  #sys .box { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 420px; }
+  #sys .pico { font-size: 56px; line-height: 1; color: var(--dim); }
+  #sys h1 { margin: 0; font-size: 26px; }
+  #sys p { margin: 0; color: var(--dim); }
+  #sys .note { color: var(--accent); font-size: 13px; min-height: 18px; }
+  #sys .big { min-width: 220px; min-height: 64px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent); color: #1b1e23; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
+  #sys .big[hidden], #sys .spin[hidden] { display: none; }
+  #sys .big:disabled { opacity: .4; }
+  #sys .link { border: 0; background: none; color: var(--dim); font: inherit; font-size: 13px; text-decoration: underline; padding: 8px; cursor: pointer; }
+  #sys .spin { width: 40px; height: 40px; border: 4px solid var(--key-hi); border-top-color: var(--accent); border-radius: 50%; animation: sysspin 1s linear infinite; }
+  @keyframes sysspin { to { transform: rotate(360deg); } }
+  body.locked .ed, body.locked .fs { z-index: 31; } /* Bearbeiten und Vollbild bleiben auch im Sperrbildschirm erreichbar */
+  #sysbar { align-self: center; display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--key); color: var(--dim); font-size: 13px; }
+  #sysbar[hidden] { display: none; }
+  #sysbar .dot { width: 8px; height: 8px; border-radius: 50%; background: #5bd68a; }
+  #sysbar button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--key-hi); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  #sysconfirm { position: fixed; inset: 0; z-index: 32; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 12, 15, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #sysconfirm[hidden] { display: none; }
+  #sysconfirm .sheet { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  #sysconfirm p { margin: 0; color: var(--dim); font-size: 14px; }
+  #sysconfirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  #sysconfirm button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; background: var(--key); color: var(--text); font: inherit; cursor: pointer; }
+  #sysconfirm .pri { background: var(--accent); border-color: var(--accent); color: #1b1e23; }
   .ed { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 8px; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--key); color: var(--dim); font-size: 18px; cursor: pointer; z-index: 5; }
   body.kiosk .ed, body.editing .ed { display: none; }
   #tools { position: relative; z-index: 7; display: flex; flex-direction: column; gap: 8px; }
@@ -165,6 +191,7 @@
 <main>
   <div id="tools"></div>
   <div class="status" id="status">Verbinde …</div>
+  <div id="sysbar" hidden><span class="dot"></span><span id="sysbarname"></span><button type="button" id="sysoff">Ausschalten</button></div>
   <div class="grid" id="grid"></div>
 </main>
 <div id="inspector" hidden></div>
@@ -191,6 +218,24 @@
     <div class="pick-scroll"><div class="pick-grid" id="pickgrid"></div></div>
   </div>
 </div>
+<div id="sys" hidden>
+  <div class="box">
+    <div class="pico">⏻</div>
+    <h1 id="systitle"></h1>
+    <p id="sysstate"></p>
+    <div class="spin" id="sysspin" hidden></div>
+    <button type="button" class="big" id="syson">Einschalten</button>
+    <p class="note" id="sysnote"></p>
+    <button type="button" class="link" id="sysmanual"></button>
+  </div>
+</div>
+<div id="sysconfirm" hidden>
+  <div class="sheet">
+    <b id="sysconfirmtitle"></b>
+    <p>Das Herunterfahren wird gestartet und das Panel danach gesperrt.</p>
+    <div class="actions"><button type="button" id="sysconfirm-cancel">Abbrechen</button><button type="button" id="sysconfirm-ok" class="pri">Ausschalten</button></div>
+  </div>
+</div>
 <button class="fs" id="fs" aria-label="Vollbild" hidden>⛶</button>
 <button class="ed" id="ed" aria-label="Layout bearbeiten">✎</button>
 <script src="/socket.io/socket.io.js"></script>
@@ -202,6 +247,7 @@ const GAP = 1.5;
 const FRAME_SIDE = 8, FRAME_TOP = 28, FRAME_BOTTOM = 8;
 let layout = { cols: 16, rows: 16, gridScale: 4, widgets: [], popups: {} }, keys = [], surfaceCols = 4, CELL_W = 25, CELL_H = 25;
 let variablesSupported = false;
+let power = { enabled: false, state: 'on' }; // System an/aus: Konfiguration und aktueller Zustand vom Server
 const remoteFaderValues = new Map();
 let pickerTarget = null, pickerKeys = [];
 let editing = false, draft = null, sel = -1, selFrame = -1, W = [], PW = [];
@@ -514,6 +560,7 @@ function build(keepToolbar) { // keepToolbar: Werkzeugleiste samt Menü nicht ne
   bindGridDraw();
   renderTools(keepToolbar);
   if (!editing) renderPopup();
+  renderSys();
 }
 
 // ---------- Popups ----------
@@ -874,6 +921,7 @@ function addFrame() {
 }
 $('ed').onclick = startEdit;
 
+const powerCfg = () => (draft.power = draft.power || { enabled: false, title: 'System', onKey: -1, offKey: -1, confirmOff: true, startSeconds: 0, stopSeconds: 0 });
 function renderTools(keepToolbar) {
   const t = $('tools'), ins = $('inspector');
   if (!editing) { t.innerHTML = ''; ins.hidden = true; toolMenu = null; fit(); return; }
@@ -891,6 +939,7 @@ function renderTools(keepToolbar) {
       <label>Bearbeiten <select id="tgt">${tgtOpts}</select></label>
       <button id="addmenu" class="menubtn${toolMenu === 'add' ? ' on' : ''}">＋ Hinzufügen ▾</button>
       <button id="areamenu" class="menubtn${toolMenu === 'area' ? ' on' : ''}">⚙ Raster ▾</button>
+      <button id="powermenu" class="menubtn${toolMenu === 'power' ? ' on' : ''}">⏻ System ▾</button>
       <span class="sp"></span>
       <button id="cancel">Abbrechen</button><button id="save" class="pri">Speichern</button>
     </div>${toolMenu === 'add' ? `
@@ -902,7 +951,21 @@ function renderTools(keepToolbar) {
       <label class="field">Titel <input id="ptitle" type="text" maxlength="24" value="${esc(g.title)}"></label>
       <label class="field"><span>nach Tastendruck schließen</span><input id="pclose" type="checkbox"${g.close ? ' checked' : ''}></label>
       <button id="pdel" class="item danger"><span>Popup löschen</span></button>` : ''}
-    </div>` : ''}`;
+    </div>` : ''}${toolMenu === 'power' ? (() => {
+      const p = powerCfg(), lbl = (k) => (k >= 0 ? `Taste ${Math.floor(k / surfaceCols)}/${k % surfaceCols}` : 'nicht gewählt');
+      return `
+    <div class="menu bar">
+      <label class="field"><span>An/Aus-Sperre aktiv</span><input id="pw-en" type="checkbox"${p.enabled ? ' checked' : ''}></label>
+      <label class="field">Name <input id="pw-title" type="text" maxlength="24" value="${esc(p.title)}"></label>
+      <button id="pw-on" class="item"><span>Einschalten-Taste</span><small>${lbl(p.onKey)}</small></button>
+      <button id="pw-off" class="item"><span>Ausschalten-Taste</span><small>${lbl(p.offKey)}</small></button>
+      <label class="field"><span>Ausschalten bestätigen</span><input id="pw-confirm" type="checkbox"${p.confirmOff ? ' checked' : ''}></label>
+      <hr>
+      <label class="field">Hochfahren (s) <input id="pw-start" type="number" min="0" max="600" value="${p.startSeconds}"></label>
+      <label class="field">Herunterfahren (s) <input id="pw-stop" type="number" min="0" max="600" value="${p.stopSeconds}"></label>
+      <small class="hint">Die Zeiten gelten nur ohne Rückmeldung aus Companion (Variable „${esc(p.title)} – Zustand“).</small>
+    </div>`;
+    })() : ''}`;
 
   // Eigenschaften des gewählten Elements (fester Bereich unten)
   let title = '', body = '';
@@ -931,6 +994,7 @@ function renderTools(keepToolbar) {
   $('tgt').onchange = (e) => { editId = e.target.value; sel = -1; selFrame = -1; toolMenu = null; build(); };
   $('addmenu').onclick = () => { toolMenu = toolMenu === 'add' ? null : 'add'; renderTools(); };
   $('areamenu').onclick = () => { toolMenu = toolMenu === 'area' ? null : 'area'; renderTools(); };
+  $('powermenu').onclick = () => { toolMenu = toolMenu === 'power' ? null : 'power'; renderTools(); };
   t.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { toolMenu = null; b.dataset.add === 'frame' ? addFrame() : add(b.dataset.add); }; });
   $('save').onclick = () => { socket.emit('layout:save', draft); layout = draft; stopEdit(); };
   $('cancel').onclick = leaveEdit;
@@ -947,6 +1011,17 @@ function renderTools(keepToolbar) {
       $('pclose').onchange = (e) => { g.close = e.target.checked; };
       $('pdel').onclick = () => { toolMenu = null; delPopup(editId); };
     }
+  }
+  if (toolMenu === 'power') {
+    const p = powerCfg();
+    const keyTarget = (field) => ({ type: 'popup', get key() { return p[field]; }, set key(v) { p[field] = v; } }); // Picker schreibt direkt in die Konfiguration; "Keine Taste" ist möglich
+    $('pw-en').onchange = (e) => { p.enabled = e.target.checked; build(true); };
+    $('pw-title').onchange = (e) => { p.title = e.target.value.trim().slice(0, 24) || 'System'; build(); };
+    $('pw-on').onclick = () => openButtonPicker(keyTarget('onKey'));
+    $('pw-off').onclick = () => openButtonPicker(keyTarget('offKey'));
+    $('pw-confirm').onchange = (e) => { p.confirmOff = e.target.checked; };
+    $('pw-start').onchange = (e) => { p.startSeconds = Math.min(600, Math.max(0, +e.target.value || 0)); e.target.value = p.startSeconds; };
+    $('pw-stop').onchange = (e) => { p.stopSeconds = Math.min(600, Math.max(0, +e.target.value || 0)); e.target.value = p.stopSeconds; };
   }
   if (frame || d) $('desel').onclick = () => { sel = -1; selFrame = -1; build(); };
   if (frame) {
@@ -1025,8 +1100,9 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- Socket ----------
-socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported, remoteValues }) => {
+socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported, remoteValues, power: pw }) => {
   surfaceCols = columns; layout = l; keys = ks;
+  power = pw || { enabled: false, state: 'on' };
   variablesSupported = supported === true;
   remoteFaderValues.clear(); // zuletzt gemeldete Werte der Output-Variablen, damit die Fader nach dem Neuladen sofort stimmen
   Object.entries(remoteValues || {}).forEach(([k, v]) => remoteFaderValues.set(k, v));
@@ -1039,6 +1115,44 @@ socket.on('layout', ({ layout: l, keys: ks }) => {
   if (editing) W.forEach(refresh); else build();
 });
 socket.on('fader:variables', (supported) => { variablesSupported = supported === true; });
+socket.on('power', (p) => { power = p; renderSys(); });
+
+// ---------- System an/aus ----------
+// Gesperrt (Vollbild-Overlay), solange das System nicht an ist. Im Editor ist die Sperre aus, damit man das Layout bearbeiten kann.
+function renderSys() {
+  const p = power, active = p.enabled && !editing;
+  const locked = active && p.state !== 'on';
+  const bar = active && p.state === 'on' && p.offKey >= 0;
+  const barWas = !$('sysbar').hidden;
+  $('sys').hidden = !locked;
+  $('sysbar').hidden = !bar;
+  document.body.classList.toggle('locked', locked);
+  if (!bar) $('sysconfirm').hidden = true;
+  if (locked) {
+    if (popStack.length) { popStack.length = 0; renderPopup(); }
+    const st = p.state;
+    $('systitle').textContent = p.title;
+    $('sysstate').textContent = st === 'off' ? 'ist ausgeschaltet' : st === 'starting' ? 'wird hochgefahren …' : 'wird heruntergefahren …';
+    $('sysspin').hidden = st === 'off';
+    $('syson').hidden = st !== 'off';
+    $('syson').disabled = p.onKey < 0 || net.lost || net.online === false;
+    $('sysnote').textContent = p.onKey < 0 ? 'Keine Einschalten-Taste gewählt (✎ → ⏻ System).' : net.online === false ? 'Companion nicht erreichbar.' : '';
+    $('sysmanual').textContent = st === 'stopping' ? 'Ist bereits aus' : 'Ist bereits an';
+    $('sysmanual').dataset.state = st === 'stopping' ? 'off' : 'on';
+  }
+  if (bar) $('sysbarname').textContent = `${p.title} an`;
+  if (barWas !== bar) fit();
+}
+$('syson').onclick = () => socket.emit('power:on');
+$('sysmanual').onclick = (e) => socket.emit('power:set', { state: e.currentTarget.dataset.state });
+$('sysoff').onclick = () => {
+  if (!power.confirmOff) { socket.emit('power:off'); return; }
+  $('sysconfirmtitle').textContent = `${power.title} ausschalten?`;
+  $('sysconfirm').hidden = false;
+};
+$('sysconfirm-cancel').onclick = () => { $('sysconfirm').hidden = true; };
+$('sysconfirm-ok').onclick = () => { $('sysconfirm').hidden = true; socket.emit('power:off'); };
+$('sysconfirm').addEventListener('click', (e) => { if (e.target === $('sysconfirm')) $('sysconfirm').hidden = true; });
 socket.on('fader:remote-value', ({ variable, value }) => {
   remoteFaderValues.set(variable, value);
   [...W, ...PW].filter((w) => w.type === 'fader' && w.d.outputVariableId === variable).forEach(refresh);
@@ -1063,7 +1177,7 @@ function renderStatus() {
   el.className = 'status' + (err ? ' err' : '');
   el.textContent = err || (net.online ? '' : 'Verbinde …');
 }
-function setStatus(ok) { net.online = ok; renderStatus(); }
+function setStatus(ok) { net.online = ok; renderStatus(); renderSys(); }
 socket.on('status', setStatus);
 socket.on('connect', () => { net.lost = false; renderStatus(); });
 socket.on('disconnect', () => { net.lost = true; renderStatus(); });

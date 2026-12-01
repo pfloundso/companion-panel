@@ -342,6 +342,15 @@
     }
   ],
   "gridScale": 4,
+  "power": {
+    "enabled": true,
+    "title": "System",
+    "onKey": 1,
+    "offKey": 0,
+    "confirmOff": true,
+    "startSeconds": 10,
+    "stopSeconds": 10
+  },
   "popups": {
     "p1": {
       "cols": 16,

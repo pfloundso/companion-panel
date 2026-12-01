@@ -23,6 +23,19 @@ let online = null; // null = verbinde, true = Surface registriert, false = nicht
 const LAYOUT_FILE = path.join(__dirname, 'layout.json');
 const int = (v, min, max, d) => (Number.isInteger(v) ? Math.min(max, Math.max(min, v)) : d);
 const hexColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
+// System an/aus: Companion-Tasten zum Ein- und Ausschalten, bis zum Einschalten ist das Panel gesperrt
+function cleanPower(p) {
+  p = p && typeof p === 'object' ? p : {};
+  return {
+    enabled: p.enabled === true,
+    title: String(p.title || 'System').slice(0, 24),
+    onKey: int(p.onKey, -1, TOTAL - 1, -1),
+    offKey: int(p.offKey, -1, TOTAL - 1, -1),
+    confirmOff: p.confirmOff !== false,
+    startSeconds: int(p.startSeconds, 0, 600, 0),
+    stopSeconds: int(p.stopSeconds, 0, 600, 0),
+  };
+}
 function cleanGrid(l) {
   const savedScale = l.gridScale === 4 ? 4 : l.gridScale === 2 ? 2 : 1;
   const scale = 4 / savedScale;
@@ -72,6 +85,7 @@ function cleanGrid(l) {
 // Hauptlayout plus Popups (p1, p2, ...): jedes Popup ist ein eigenes kleines Raster mit Titel
 function cleanLayout(l) {
   const out = cleanGrid(l);
+  out.power = cleanPower(l.power);
   out.popups = {};
   const src = l.popups && typeof l.popups === 'object' ? l.popups : {};
   Object.keys(src).filter((id) => /^p\d{1,3}$/.test(id)).slice(0, 16).forEach((id) => {
@@ -112,6 +126,53 @@ function defaultLayout() {
 }
 let layout;
 try { layout = cleanLayout(JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'))); } catch (e) { layout = cleanLayout(defaultLayout()); }
+
+// ---- System an/aus ----
+// Zustand: off | starting | on | stopping. Die Wahrheit liefert Companion über die Output-Variable `system_state`
+// (an, aus, startet, stoppt). Ohne diese Rückmeldung zählt, was das Panel selbst geschaltet hat (mit den eingestellten Zeiten).
+const POWER_FILE = path.join(__dirname, 'power-state.json');
+const POWER_VAR = 'system_state';
+const POWER_WORDS = {
+  on: ['on', 'an', 'ein', '1', 'true', 'ja', 'läuft'],
+  off: ['off', 'aus', '0', 'false', 'nein'],
+  starting: ['starting', 'startet', 'start', 'hochfahren', 'booting'],
+  stopping: ['stopping', 'stoppt', 'stop', 'herunterfahren', 'shutdown'],
+};
+let powerState = 'off', powerFeedback = false, powerTimer = null;
+try { const st = JSON.parse(fs.readFileSync(POWER_FILE, 'utf8')).state; if (st === 'on' || st === 'off') powerState = st; } catch (e) { /* noch kein Zustand gespeichert: gesperrt starten */ }
+const powerOn = () => !!(layout.power && layout.power.enabled);
+const locked = () => powerOn() && powerState !== 'on'; // gesperrt: keine Tasten, Fader und Rasten vom Browser
+const publicPower = () => ({ ...layout.power, state: powerState, feedback: powerFeedback });
+function setPower(state) {
+  clearTimeout(powerTimer);
+  if (state === powerState) return;
+  powerState = state;
+  if (state === 'on' || state === 'off') fs.writeFile(POWER_FILE, JSON.stringify({ state }), (e) => e && console.error('power-state.json:', e.message));
+  io.emit('power', publicPower());
+}
+function pressKey(k) { // kurzer Tastendruck direkt an Companion (nicht über die Browser-Sperre)
+  if (!Number.isInteger(k) || k < 0 || k >= TOTAL) return;
+  send(`KEY-PRESS DEVICEID=${S.deviceId} KEY=${k} PRESSED=true`);
+  setTimeout(() => send(`KEY-PRESS DEVICEID=${S.deviceId} KEY=${k} PRESSED=false`), 150);
+}
+function powerCommand(want) {
+  const p = layout.power;
+  if (!p.enabled) return;
+  const [from, via, final, key, secs] = want === 'on' ? ['off', 'starting', 'on', p.onKey, p.startSeconds] : ['on', 'stopping', 'off', p.offKey, p.stopSeconds];
+  if (powerState !== from) return;
+  pressKey(key);
+  setPower(via);
+  if (powerFeedback) return; // Companion meldet den Endzustand selbst
+  if (secs > 0) powerTimer = setTimeout(() => setPower(final), secs * 1000); else setPower(final);
+}
+function onPowerFeedback(raw) {
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return; // Variable noch nicht belegt
+  const st = Object.keys(POWER_WORDS).find((k) => POWER_WORDS[k].includes(s));
+  if (!st) { console.warn(`System-Zustand: unbekannter Wert "${raw}" (erwartet: an, aus, startet, stoppt)`); return; }
+  powerFeedback = true;
+  setPower(st);
+}
 
 // Im normalen Betrieb nur verwendete Bitmaps senden; die Button-Auswahl fordert separat kleine Vorschauen an.
 const SMALL = 64;
@@ -166,13 +227,15 @@ function faderWidgets() {
     .filter((w) => w.type === 'fader');
 }
 function variableDefinitions() {
-  return faderWidgets().flatMap((w, index) => {
+  const defs = faderWidgets().flatMap((w, index) => {
     const label = (w.fader && w.fader.label) || `Fader ${index + 1}`;
     return [
       { id: w.inputVariableId, type: 'input', name: `${label} – Eingabe`, description: 'Absoluter Faderwert' },
       { id: w.outputVariableId, type: 'output', name: `${label} – Rückmeldung`, description: 'Absoluter Faderwert' },
     ];
   });
+  if (powerOn()) defs.push({ id: POWER_VAR, type: 'output', name: `${layout.power.title} – Zustand`, description: 'an, aus, startet oder stoppt' });
+  return defs;
 }
 let registeredVars = ''; // zuletzt angemeldete Variablen-Definitionen (JSON)
 const remoteValues = {}; // letzter Wert jeder Output-Variable, damit neu geladene Browser sofort die Fader-Stellung kennen
@@ -225,6 +288,7 @@ function handle(line) {
       variableSupport = !!apiVersion && (Number(apiVersion[1]) > 1 || (Number(apiVersion[1]) === 1 && Number(apiVersion[2]) >= 7));
       if (!variableSupport) console.warn('Satellite-Variablen nicht verfügbar (benötigt API 1.7.0 oder neuer). Fader verwenden Encoder-Rasten.');
       io.emit('fader:variables', variableSupport);
+      powerFeedback = false; // Rückmeldung kommt nach dem Anmelden neu
       registerDevice();
       break;
     case 'CAPS': caps = args; break;
@@ -242,6 +306,7 @@ function handle(line) {
       for (let k = 0; k < TOTAL; k++) applyKey(k, '', null, null);
       break;
     case 'VARIABLE-VALUE': {
+      if (args.VARIABLE === POWER_VAR) { if (powerOn() && args.VALUE !== undefined) onPowerFeedback(txt(args.VALUE)); break; }
       const def = variableDefinitions().find((v) => v.type === 'output' && v.id === args.VARIABLE);
       if (def && args.VALUE !== undefined) {
         remoteValues[args.VARIABLE] = txt(args.VALUE);
@@ -275,7 +340,7 @@ function connect() {
 
 // ---- Browser ----
 io.on('connection', (socket) => {
-  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online, variablesSupported: variableSupport, remoteValues });
+  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online, variablesSupported: variableSupport, remoteValues, power: publicPower() });
   const held = new Set(); // gedrückte Tasten dieses Browsers
 
   const validKey = (k) => Number.isInteger(k) && k >= 0 && k < TOTAL;
@@ -289,11 +354,12 @@ io.on('connection', (socket) => {
   });
   socket.on('press', ({ k, action }) => {
     if (!validKey(k) || !['down', 'up'].includes(action)) return;
+    if (action === 'down' && locked()) return; // gesperrt: Loslassen bleibt erlaubt
     if (action === 'down') held.add(k); else held.delete(k);
     send(`KEY-PRESS DEVICEID=${S.deviceId} KEY=${k} PRESSED=${action === 'down'}`);
   });
   socket.on('rotate', ({ k, clicks }) => {
-    if (!validKey(k) || !Number.isInteger(clicks) || !clicks) return;
+    if (!validKey(k) || !Number.isInteger(clicks) || !clicks || locked()) return;
     const dir = clicks > 0 ? 1 : -1;
     const multi = ['1', 'true'].includes(String(caps.ROTARY_AMOUNT)); // Companion >= 5.1: mehrere Rasten pro Nachricht
     let left = Math.min(Math.abs(clicks), 1000); // in Blöcken senden, damit bei großen Sprüngen keine Rasten verloren gehen
@@ -304,10 +370,13 @@ io.on('connection', (socket) => {
     }
   });
   socket.on('fader:value', ({ variable, value }) => {
-    if (!variableSupport || typeof variable !== 'string' || !Number.isFinite(value)) return;
+    if (!variableSupport || locked() || typeof variable !== 'string' || !Number.isFinite(value)) return;
     if (!faderWidgets().some((w) => w.inputVariableId === variable)) return;
     sendFaderValue(variable, value);
   });
+  socket.on('power:on', () => powerCommand('on'));
+  socket.on('power:off', () => powerCommand('off'));
+  socket.on('power:set', (d) => { if (powerOn() && d && (d.state === 'on' || d.state === 'off')) setPower(d.state); }); // Zustand von Hand setzen (z. B. nach Neustart)
   socket.on('layout:save', (l) => {
     layout = cleanLayout(l || {});
     for (const state of faderSendStates.values()) if (state.timer) clearTimeout(state.timer);
@@ -320,6 +389,7 @@ io.on('connection', (socket) => {
       registerDevice();
     }
     io.emit('layout', { layout, keys: pubKeys() });
+    io.emit('power', publicPower());
   });
   socket.on('disconnect', () => { for (const k of held) send(`KEY-PRESS DEVICEID=${S.deviceId} KEY=${k} PRESSED=false`); held.clear(); });
 });
