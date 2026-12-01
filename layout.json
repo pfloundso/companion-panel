@@ -6,17 +6,17 @@
       "type": "button",
       "key": 16,
       "x": 4,
-      "y": 4,
+      "y": 1,
       "w": 3,
-      "h": 3
+      "h": 4
     },
     {
       "type": "fader",
       "key": 29,
       "x": 14,
-      "y": 4,
+      "y": 1,
       "w": 3,
-      "h": 10,
+      "h": 12,
       "fader": {
         "label": "Beamer",
         "min": 0,
@@ -31,33 +31,33 @@
       "type": "button",
       "key": 17,
       "x": 7,
-      "y": 4,
+      "y": 1,
       "w": 3,
-      "h": 3
+      "h": 4
     },
     {
       "type": "button",
       "key": 18,
-      "x": 1,
-      "y": 10,
+      "x": 2,
+      "y": 9,
       "w": 3,
-      "h": 3
+      "h": 4
     },
     {
       "type": "button",
       "key": 19,
-      "x": 5,
-      "y": 10,
+      "x": 6,
+      "y": 9,
       "w": 3,
-      "h": 3
+      "h": 4
     },
     {
       "type": "button",
       "key": 20,
-      "x": 9,
-      "y": 10,
+      "x": 10,
+      "y": 9,
       "w": 3,
-      "h": 3
+      "h": 4
     },
     {
       "type": "fader",
@@ -199,7 +199,7 @@
       "type": "fader",
       "key": 40,
       "x": 19,
-      "y": 4,
+      "y": 1,
       "w": 4,
       "h": 10,
       "fader": {
@@ -216,7 +216,7 @@
       "type": "fader",
       "key": 41,
       "x": 23,
-      "y": 4,
+      "y": 1,
       "w": 3,
       "h": 10,
       "fader": {
@@ -233,7 +233,7 @@
       "type": "fader",
       "key": 42,
       "x": 26,
-      "y": 4,
+      "y": 1,
       "w": 3,
       "h": 10,
       "fader": {
@@ -250,7 +250,7 @@
       "type": "button",
       "key": 1,
       "x": 30,
-      "y": 5,
+      "y": 2,
       "w": 3,
       "h": 3
     },
@@ -258,7 +258,7 @@
       "type": "text",
       "key": -1,
       "x": 33,
-      "y": 4,
+      "y": 1,
       "w": 3,
       "h": 1,
       "text": "Szenen"
@@ -267,7 +267,7 @@
       "type": "button",
       "key": 2,
       "x": 33,
-      "y": 5,
+      "y": 2,
       "w": 3,
       "h": 3
     },
@@ -275,7 +275,7 @@
       "type": "button",
       "key": 3,
       "x": 36,
-      "y": 5,
+      "y": 2,
       "w": 3,
       "h": 3
     },
@@ -308,9 +308,9 @@
     {
       "title": "Beamer",
       "x": 0,
-      "y": 4,
+      "y": 1,
       "w": 18,
-      "h": 11
+      "h": 14
     },
     {
       "title": "Audio",
@@ -321,17 +321,17 @@
     },
     {
       "title": "Quelle",
-      "x": 1,
-      "y": 10,
+      "x": 2,
+      "y": 9,
       "w": 11,
       "h": 4
     },
     {
       "title": "Licht",
       "x": 19,
-      "y": 4,
+      "y": 1,
       "w": 21,
-      "h": 11
+      "h": 14
     },
     {
       "title": "Spotify",
@@ -351,6 +351,12 @@
     "startSeconds": 10,
     "stopSeconds": 10
   },
+  "header": {
+    "show": true,
+    "title": "Raumsteuerung",
+    "clock": true
+  },
+  "fill": true,
   "popups": {
     "p1": {
       "cols": 16,
