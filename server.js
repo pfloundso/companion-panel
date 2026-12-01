@@ -36,6 +36,11 @@ function cleanPower(p) {
     stopSeconds: int(p.stopSeconds, 0, 600, 0),
   };
 }
+// Ansicht: Kopfzeile (Raumname, Uhr) und ob die Zellen den Bildschirm füllen dürfen
+function cleanHeader(h) {
+  h = h && typeof h === 'object' ? h : {};
+  return { show: h.show !== false, title: typeof h.title === 'string' ? h.title.slice(0, 40) : 'Raumsteuerung', clock: h.clock !== false };
+}
 function cleanGrid(l) {
   const savedScale = l.gridScale === 4 ? 4 : l.gridScale === 2 ? 2 : 1;
   const scale = 4 / savedScale;
@@ -86,6 +91,8 @@ function cleanGrid(l) {
 function cleanLayout(l) {
   const out = cleanGrid(l);
   out.power = cleanPower(l.power);
+  out.header = cleanHeader(l.header);
+  out.fill = l.fill !== false;
   out.popups = {};
   const src = l.popups && typeof l.popups === 'object' ? l.popups : {};
   Object.keys(src).filter((id) => /^p\d{1,3}$/.test(id)).slice(0, 16).forEach((id) => {

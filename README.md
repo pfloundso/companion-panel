@@ -78,3 +78,9 @@ Das Panel kann ein System (Mischpult, Licht, ...) ein- und ausschalten und bleib
 2. **Ohne Rückmeldung** merkt sich das Panel, was es selbst geschaltet hat. "Hochfahren (s)" und "Herunterfahren (s)" im Builder bestimmen, wie lange der Wartezustand angezeigt wird (0 = sofort fertig).
 
 Der letzte Zustand (an/aus) liegt in `power-state.json` neben `server.js`, damit ein Neustart des Servers mitten im Betrieb nicht sperrt. Ohne Datei startet das Panel gesperrt. Stimmt der Zustand nicht (z. B. System läuft schon), hilft auf dem Sperrbildschirm "Ist bereits an".
+
+## Ansicht als Raum-Panel
+
+- **Kopfzeile** oben: Raumname, bei Bedarf Verbindungshinweis, die System-Leiste (an, Ausschalten) und Uhr mit Datum. Einstellbar im Builder unter "⚙ Raster" (Hauptlayout): Kopfzeile anzeigen, Raumname, Uhr anzeigen. Ohne Kopfzeile bleiben Verbindungsfehler und "Ausschalten" trotzdem sichtbar. Im Editor ist die Kopfzeile ausgeblendet.
+- **Bildschirm füllen**: Die Zellen dürfen breiter als hoch bis zum 1,6-fachen und höher als breit bis zum 1,25-fachen werden, damit das Layout auch bei 16:10 oder 16:9 den Bildschirm nutzt statt links und rechts leere Ränder zu lassen. Tasten-Bilder werden dabei nicht verzerrt, sondern mittig eingepasst. Ausschalten ("Zellen dürfen Bildschirm füllen") bringt die quadratischen Zellen zurück. Popups bleiben quadratisch.
+- **Bereiche (Rahmen)** sind jetzt Karten mit leicht abgesetzter Fläche und einem Titel-Schild links oben.
