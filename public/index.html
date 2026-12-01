@@ -952,9 +952,11 @@ function renderTools() {
 }
 
 // ---------- Socket ----------
-socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported }) => {
+socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported, remoteValues }) => {
   surfaceCols = columns; layout = l; keys = ks;
   variablesSupported = supported === true;
+  remoteFaderValues.clear(); // zuletzt gemeldete Werte der Output-Variablen, damit die Fader nach dem Neuladen sofort stimmen
+  Object.entries(remoteValues || {}).forEach(([k, v]) => remoteFaderValues.set(k, v));
   editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; popStack.length = 0;
   build();
   setStatus(online);

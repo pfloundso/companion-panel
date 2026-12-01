@@ -78,20 +78,29 @@ function cleanLayout(l) {
     const p = src[id] || {};
     out.popups[id] = { ...cleanGrid(p), title: String(p.title || id).slice(0, 24), close: p.close === true };
   });
-  const usedIds = new Set();
-  let nextId = 1;
-  for (const w of [...out.widgets, ...Object.values(out.popups).flatMap((p) => p.widgets)]) {
-    if (w.type !== 'fader') continue;
-    const inputId = w.inputVariableId, outputId = w.outputVariableId;
-    if (!inputId || !outputId || usedIds.has(inputId) || usedIds.has(outputId)) {
-      while (usedIds.has(`fader_${nextId}`) || usedIds.has(`fader_${nextId}_value`)) nextId++;
-      w.inputVariableId = `fader_${nextId}`;
-      w.outputVariableId = `fader_${nextId}_value`;
-      nextId++;
+  // Variablen-IDs der Fader: vorhandene bleiben unverändert (Companion-Zuordnungen hängen daran), neue bekommen
+  // fortlaufende Nummern. nextFaderId merkt sich den Zähler, damit die ID eines gelöschten Faders nicht neu vergeben wird.
+  const faders = [...out.widgets, ...Object.values(out.popups).flatMap((p) => p.widgets)].filter((w) => w.type === 'fader');
+  const used = new Set();
+  let maxId = 0;
+  for (const w of faders) { // 1. Durchgang: gültige, eindeutige IDs behalten
+    const m = /^fader_(\d+)$/.exec(w.inputVariableId || '');
+    if (m && w.outputVariableId === `${w.inputVariableId}_value` && !used.has(w.inputVariableId)) {
+      used.add(w.inputVariableId);
+      maxId = Math.max(maxId, Number(m[1]));
+    } else {
+      delete w.inputVariableId;
+      delete w.outputVariableId;
     }
-    usedIds.add(w.inputVariableId);
-    usedIds.add(w.outputVariableId);
   }
+  let next = Math.max(int(l.nextFaderId, 1, 1000000, 1), maxId + 1);
+  for (const w of faders) { // 2. Durchgang: fehlende IDs vergeben
+    if (w.inputVariableId) continue;
+    w.inputVariableId = `fader_${next}`;
+    w.outputVariableId = `fader_${next}_value`;
+    next++;
+  }
+  out.nextFaderId = next;
   return out;
 }
 function defaultLayout() {
@@ -165,8 +174,11 @@ function variableDefinitions() {
     ];
   });
 }
+let registeredVars = ''; // zuletzt angemeldete Variablen-Definitionen (JSON)
+const remoteValues = {}; // letzter Wert jeder Output-Variable, damit neu geladene Browser sofort die Fader-Stellung kennen
 function registerDevice() {
-  const variables = variableSupport ? ` VARIABLES="${Buffer.from(JSON.stringify(variableDefinitions())).toString('base64')}"` : '';
+  registeredVars = JSON.stringify(variableDefinitions());
+  const variables = variableSupport ? ` VARIABLES="${Buffer.from(registeredVars).toString('base64')}"` : '';
   send(`ADD-DEVICE DEVICEID=${S.deviceId} PRODUCT_NAME="${S.productName}" KEYS_TOTAL=${TOTAL} KEYS_PER_ROW=${SURFACE_COLUMNS} BITMAPS=${cfg.bitmapSize || 72} COLORS=hex TEXT=true BRIGHTNESS=false${variables}`);
 }
 const faderSendStates = new Map();
@@ -203,6 +215,7 @@ function parseLine(line) {
   return { cmd, rest, args };
 }
 
+const warnedAt = {};
 function handle(line) {
   const { cmd, rest, args } = parseLine(line);
   switch (cmd) {
@@ -231,11 +244,14 @@ function handle(line) {
     case 'VARIABLE-VALUE': {
       const def = variableDefinitions().find((v) => v.type === 'output' && v.id === args.VARIABLE);
       if (def && args.VALUE !== undefined) {
-        io.emit('fader:remote-value', { variable: args.VARIABLE, value: txt(args.VALUE) });
+        remoteValues[args.VARIABLE] = txt(args.VALUE);
+        io.emit('fader:remote-value', { variable: args.VARIABLE, value: remoteValues[args.VARIABLE] });
       }
       break;
     }
     case 'ERROR': console.error('Satellite:', rest); break;
+    default: // Fehlerantworten auf andere Befehle (z. B. SET-VARIABLE-VALUE) sichtbar machen, höchstens alle 5 s pro Befehl
+      if (rest.startsWith('ERROR') && Date.now() - (warnedAt[cmd] || 0) > 5000) { warnedAt[cmd] = Date.now(); console.error(`${cmd}: ${rest}`); }
   }
 }
 
@@ -259,7 +275,7 @@ function connect() {
 
 // ---- Browser ----
 io.on('connection', (socket) => {
-  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online, variablesSupported: variableSupport });
+  socket.emit('init', { columns: SURFACE_COLUMNS, layout, keys: pubKeys(), online, variablesSupported: variableSupport, remoteValues });
   const held = new Set(); // gedrückte Tasten dieses Browsers
 
   const validKey = (k) => Number.isInteger(k) && k >= 0 && k < TOTAL;
@@ -297,7 +313,9 @@ io.on('connection', (socket) => {
     for (const state of faderSendStates.values()) if (state.timer) clearTimeout(state.timer);
     faderSendStates.clear();
     fs.writeFile(LAYOUT_FILE, JSON.stringify(layout, null, 2), (e) => e && console.error('layout.json:', e.message));
-    if (variableSupport) {
+    const ids = new Set(variableDefinitions().map((v) => v.id));
+    for (const v of Object.keys(remoteValues)) if (!ids.has(v)) delete remoteValues[v];
+    if (variableSupport && JSON.stringify(variableDefinitions()) !== registeredVars) { // nur neu anmelden, wenn sich die Variablen geändert haben
       send(`REMOVE-DEVICE DEVICEID=${S.deviceId}`);
       registerDevice();
     }
