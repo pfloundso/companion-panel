@@ -23,10 +23,11 @@ Es erscheint im Tab "Surfaces".
 
 ## Overlay-Builder
 Oben links auf ✎ tippen (nicht im Kiosk-Modus, also in einem normalen Browser ohne `?kiosk=1`). Dann:
-- "+ Button" / "+ Fader" fügt ein Widget an der ersten freien Stelle hinzu.
-- Widget antippen = auswählen, ziehen = verschieben (rastet am Raster ein, keine Überlappung).
-- Unten stellst du Typ, Companion-Taste (Nummer und Zeile/Spalte auf der Seite) und Größe (B x H) ein.
-- Spalten und Zeilen ändern die Rastergröße.
+- Oben wählst du, was du bearbeitest (Hauptlayout oder ein Popup). "＋ Hinzufügen" öffnet ein Menü mit Button, Fader, Popup-Button, Textfeld und Rahmen. "⚙ Raster" enthält Spalten und Zeilen, bei Popups auch Titel, "nach Tastendruck schließen" und Löschen.
+- Element antippen = auswählen, ziehen = verschieben (rastet am Raster ein, keine Überlappung), Ränder ziehen = Größe ändern. Auf einer leeren Stelle ziehen zeichnet einen Rahmen mit Überschrift.
+- Unten im festen Bereich stehen die Eigenschaften des gewählten Elements (Typ, Companion-Taste, bei Fadern der Button "Fader-Einstellungen …" (Antippen eines Fadern wählt ihn nur aus), bei Popup-Buttons Ziel, Name und Farbe). Das Raster bleibt dabei an derselben Stelle.
+- Tastatur: Pfeiltasten verschieben das gewählte Element, Entf löscht es, Esc hebt die Auswahl auf.
+- "Abbrechen" fragt nach, wenn es ungespeicherte Änderungen gibt.
 - "Speichern" schreibt `layout.json` neben `server.js`. Alle verbundenen Browser, auch ein Kiosk-Panel, übernehmen das Layout sofort.
   Ohne `layout.json` gilt das Standardlayout aus `config.json`. Datei löschen = zurücksetzen.
 

@@ -28,11 +28,6 @@
     user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
   main { width: 100%; max-width: none; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
-  .sections { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
-  .sections[hidden], .sections:empty { display: none; }
-  .sections button { border: 1px solid var(--line); background: var(--key); color: var(--text); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
-  .sections button.active { background: var(--accent); color: #1b1e23; border-color: var(--accent); }
-  .section-title { width: 100%; margin: 0; color: var(--text); font-size: clamp(18px, 4vw, 24px); text-align: center; }
   .grid { display: grid; gap: 1.5px; align-self: center; grid-template-rows: repeat(var(--rows, 1), var(--cell-h, 100px)); position: relative; }
   .w { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .w { z-index: 1; container-type: size; }
@@ -88,7 +83,30 @@
   /* Overlay-Builder */
   .ed { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 8px; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--key); color: var(--dim); font-size: 18px; cursor: pointer; z-index: 5; }
   body.kiosk .ed, body.editing .ed { display: none; }
-  #tools { display: flex; flex-direction: column; gap: 8px; }
+  #tools { position: relative; z-index: 7; display: flex; flex-direction: column; gap: 8px; }
+  #tools:empty { display: none; }
+  .tb { width: 100%; }
+  .tb .sp, #inspector .sp { flex: 1; }
+  .tb .menubtn.on { background: var(--key-hi); border-color: var(--dim); }
+  .menu { position: absolute; left: 0; top: 100%; margin-top: 6px; z-index: 9; min-width: 240px; max-width: calc(100vw - 32px); flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; background: var(--key); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+  .menu .item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; text-align: left; border-color: transparent; background: transparent; }
+  .menu .item:hover, .menu .item:active { background: var(--key-hi); }
+  .menu .item small { color: var(--dim); font-size: 12px; font-weight: 400; }
+  .menu .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px; }
+  .menu hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
+  .danger { color: #ff8a80 !important; }
+  /* Eigenschaften des gewählten Elements: fester Bereich unten, damit sich das Raster beim Auswählen nicht verschiebt */
+  body.editing { --dock-h: 176px; padding-bottom: calc(var(--dock-h) + max(8px, env(safe-area-inset-bottom))); }
+  @media (max-height: 520px) { body.editing { --dock-h: 120px; } }
+  #inspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--key); border-top: 1px solid var(--line); overflow: auto; }
+  #inspector[hidden] { display: none; }
+  #inspector .ihead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #inspector .ihead b { font-size: 15px; }
+  #inspector .ihead button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  #inspector .fields { align-items: flex-end; gap: 10px 14px; }
+  #inspector .fields label { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12px; }
+  #inspector .fields button, #inspector .fields input:not([type=color]), #inspector .fields select, #inspector .fields textarea { background: var(--bg); }
+  #inspector .hint { margin: 4px 0 0; color: var(--dim); font-size: 14px; line-height: 1.4; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--dim); }
   .bar button, .bar input, .bar select, .bar textarea { background: var(--key); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
   .bar textarea { min-width: 180px; min-height: 54px; resize: vertical; }
@@ -146,10 +164,10 @@
 <body>
 <main>
   <div id="tools"></div>
-  <div class="sections" id="sections"></div>
   <div class="status" id="status">Verbinde …</div>
   <div class="grid" id="grid"></div>
 </main>
+<div id="inspector" hidden></div>
 <div id="pop" hidden><div class="sheet"><div class="head"><span class="ttl" id="poptitle"></span><button id="popx" aria-label="Schließen">✕</button></div><div class="grid" id="popgrid"></div></div></div>
 <div id="fader-dialog" hidden>
   <form class="sheet" id="fader-form">
@@ -187,16 +205,10 @@ let variablesSupported = false;
 const remoteFaderValues = new Map();
 let pickerTarget = null, pickerKeys = [];
 let editing = false, draft = null, sel = -1, selFrame = -1, W = [], PW = [];
-let editId = 'main';  // im Editor: Bereich-ID (s1, s2, ...) oder Popup-ID (p1, p2, ...)
-let activeSection = 's1';
+let editId = 'main';  // im Editor: 'main' (Hauptlayout) oder Popup-ID (p1, p2, ...)
 const popStack = [];  // geöffnete Popups, das oberste zuletzt
-const sectionsOf = (l) => (l.sections && l.sections.length ? l.sections : [l]); // ohne Bereiche: das Layout selbst (keine Kopie, sonst gehen Änderungen verloren)
-const sectionById = (l, id) => sectionsOf(l).find((s) => s.id === id) || sectionsOf(l)[0];
-const tgt = () => {
-  if (draft.popups && draft.popups[editId]) return draft.popups[editId];
-  return sectionById(draft, editId);
-};
-const cur = () => (editing ? tgt() : sectionById(layout, activeSection));
+const tgt = () => (draft.popups && draft.popups[editId]) || draft; // im Editor bearbeitetes Raster
+const cur = () => (editing ? tgt() : layout);
 const popsOf = () => (editing ? draft : layout).popups || {};
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -494,13 +506,13 @@ function fillGrid(g, L, list, edit) {
   });
 }
 
-function build() {
+function build(keepToolbar) { // keepToolbar: Werkzeugleiste samt Menü nicht neu aufbauen (Eingabefelder behalten Fokus)
   const g = $('grid');
   g.classList.toggle('edit', editing);
   document.body.classList.toggle('editing', editing);
   fillGrid(g, cur(), W, editing);
   bindGridDraw();
-  renderTools();
+  renderTools(keepToolbar);
   if (!editing) renderPopup();
 }
 
@@ -630,14 +642,12 @@ function bindEdit(el, idx) {
     const px = (r.width + GAP) / tgt().cols, py = (r.height + GAP) / tgt().rows;
     const cell = (ev) => ({ cx: Math.floor((ev.clientX - r.left) / px), cy: Math.floor((ev.clientY - r.top) / py) });
     const s0 = cell(e), gx = s0.cx - d.x, gy = s0.cy - d.y;
-    let moved = false;
     const mv = (ev) => {
       const c = cell(ev), n = { ...d, x: c.cx - gx, y: c.cy - gy };
-      if ((n.x !== d.x || n.y !== d.y) && free(n, idx)) { moved = true; d.x = n.x; d.y = n.y; place(el, d); }
+      if ((n.x !== d.x || n.y !== d.y) && free(n, idx)) { d.x = n.x; d.y = n.y; place(el, d); }
     };
     const done = (ev) => {
       el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', done); el.removeEventListener('pointercancel', done);
-      if (ev.type === 'pointerup' && !moved && d.type === 'fader') openFaderSettings(d);
     };
     el.addEventListener('pointermove', mv);
     el.addEventListener('pointerup', done);
@@ -832,84 +842,113 @@ function add(type) {
   }
 }
 
+let toolMenu = null; // offenes Menü der Werkzeugleiste: 'add', 'area' oder null
+let editBase = '';   // Zustand beim Start des Editors, um ungespeicherte Änderungen zu erkennen
+const TYPE_NAMES = { button: 'Button', fader: 'Fader', popup: 'Popup-Button', text: 'Textfeld' };
+const ADD_ITEMS = [
+  ['button', 'Button', 'Taste aus Companion'],
+  ['fader', 'Fader', 'Schieberegler mit absolutem Wert'],
+  ['popup', 'Popup-Button', 'Öffnet ein Unterraster, legt ein neues Popup an'],
+  ['text', 'Textfeld', 'Freier Text, z. B. eine Beschriftung'],
+  ['frame', 'Rahmen', 'Umrandung mit Überschrift. Geht auch durch Ziehen auf einer leeren Stelle'],
+];
+
 function startEdit() {
   draft = JSON.parse(JSON.stringify(layout)); draft.popups = draft.popups || {};
-  editing = true; editId = 'main'; sel = -1; selFrame = -1;
+  editing = true; editId = 'main'; sel = -1; selFrame = -1; toolMenu = null;
   popStack.length = 0; $('pop').hidden = true;
   build();
+  editBase = JSON.stringify(draft);
 }
-function stopEdit() { editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; build(); }
+function stopEdit() { editing = false; draft = null; editId = 'main'; sel = -1; selFrame = -1; toolMenu = null; build(); }
+function leaveEdit() { // Abbrechen: bei ungespeicherten Änderungen nachfragen
+  if (JSON.stringify(draft) !== editBase && !confirm('Änderungen verwerfen?')) return;
+  stopEdit();
+}
+function addFrame() {
+  const g = tgt(), d = g.widgets[sel];
+  g.groups = g.groups || [];
+  g.groups.push(d ? { title: '', x: d.x, y: d.y, w: d.w, h: d.h } : { title: '', x: 0, y: 0, w: Math.min(8, g.cols), h: Math.min(8, g.rows) });
+  sel = -1; selFrame = g.groups.length - 1;
+  build();
+}
 $('ed').onclick = startEdit;
 
-function renderTools() {
-  const t = $('tools');
-  if (!editing) { t.innerHTML = ''; fit(); return; }
+function renderTools(keepToolbar) {
+  const t = $('tools'), ins = $('inspector');
+  if (!editing) { t.innerHTML = ''; ins.hidden = true; toolMenu = null; fit(); return; }
   const g = tgt(), d = g.widgets[sel], pops = draft.popups, isPop = editId !== 'main';
   g.groups = g.groups || [];
   const frame = selFrame >= 0 ? g.groups[selFrame] : null;
-  const keySummary = d && d.key >= 0 ? `Taste ${Math.floor(d.key / surfaceCols)}/${d.key % surfaceCols}` : 'Keine Taste zugeordnet';
   const tgtOpts = '<option value="main">Hauptlayout</option>'
     + Object.keys(pops).map((id) => `<option value="${id}"${id === editId ? ' selected' : ''}>Popup: ${esc(pops[id].title)}</option>`).join('');
   const popOpts = d && d.type === 'popup' ? Object.keys(pops).map((id) => `<option value="${id}"${d.popup === id ? ' selected' : ''}>${esc(pops[id].title)}</option>`).join('') : '';
-  const typeOpts = [['button', 'Button'], ['fader', 'Fader'], ['popup', 'Popup-Button'], ['text', 'Textfeld']].map(([v, n]) => `<option value="${v}"${d && d.type === v ? ' selected' : ''}>${n}</option>`).join('');
-  t.innerHTML = `
-    <div class="bar">
-      <label>Bearbeiten <select id="tgt">${tgtOpts}</select></label>${isPop ? `
-      <label>Titel <input id="ptitle" type="text" maxlength="24" value="${esc(g.title)}"></label>
-      <label><input id="pclose" type="checkbox"${g.close ? ' checked' : ''}> nach Tastendruck schließen</label>
-      <button id="pdel">Popup löschen</button>` : ''}
-    </div>
-    <div class="bar">
-      <button id="addb">+ Button</button><button id="addf">+ Fader</button><button id="addq">+ Popup-Button</button><button id="addtext">+ Textfeld</button>
-      <button id="drawframe">+ Rahmen ziehen</button>
-      <label>Spalten <input id="cols" type="number" min="1" max="48" value="${g.cols}"></label>
-      <label>Zeilen <input id="rows" type="number" min="1" max="48" value="${g.rows}"></label>
-      <button id="save" class="pri">Speichern</button><button id="cancel">Abbrechen</button>
-    </div>
-    <div class="bar">${frame ? `
-      <label>Rahmen-Überschrift <input id="gtitle" type="text" maxlength="24" value="${esc(frame.title)}" placeholder="z. B. Kamera"></label>
+  const typeOpts = Object.entries(TYPE_NAMES).map(([v, n]) => `<option value="${v}"${d && d.type === v ? ' selected' : ''}>${n}</option>`).join('');
+
+  // Kopfzeile: Bereich wählen, Hinzufügen- und Raster-Menü, Abbrechen/Speichern
+  if (!keepToolbar) t.innerHTML = `
+    <div class="bar tb">
+      <label>Bearbeiten <select id="tgt">${tgtOpts}</select></label>
+      <button id="addmenu" class="menubtn${toolMenu === 'add' ? ' on' : ''}">＋ Hinzufügen ▾</button>
+      <button id="areamenu" class="menubtn${toolMenu === 'area' ? ' on' : ''}">⚙ Raster ▾</button>
+      <span class="sp"></span>
+      <button id="cancel">Abbrechen</button><button id="save" class="pri">Speichern</button>
+    </div>${toolMenu === 'add' ? `
+    <div class="menu bar">${ADD_ITEMS.map(([v, n, s]) => `<button class="item" data-add="${v}"><span>${n}</span><small>${s}</small></button>`).join('')}</div>` : ''}${toolMenu === 'area' ? `
+    <div class="menu bar">
+      <label class="field">Spalten <input id="cols" type="number" min="1" max="48" value="${g.cols}"></label>
+      <label class="field">Zeilen <input id="rows" type="number" min="1" max="48" value="${g.rows}"></label>${isPop ? `
+      <hr>
+      <label class="field">Titel <input id="ptitle" type="text" maxlength="24" value="${esc(g.title)}"></label>
+      <label class="field"><span>nach Tastendruck schließen</span><input id="pclose" type="checkbox"${g.close ? ' checked' : ''}></label>
+      <button id="pdel" class="item danger"><span>Popup löschen</span></button>` : ''}
+    </div>` : ''}`;
+
+  // Eigenschaften des gewählten Elements (fester Bereich unten)
+  let title = '', body = '';
+  if (frame) {
+    title = 'Rahmen';
+    body = `
+      <label>Überschrift <input id="gtitle" type="text" maxlength="24" value="${esc(frame.title)}" placeholder="z. B. Kamera"></label>
       <label>X <input id="gx" type="number" min="0" value="${frame.x}"></label>
       <label>Y <input id="gy" type="number" min="0" value="${frame.y}"></label>
-      <label>B <input id="gw" type="number" min="1" value="${frame.w}"></label>
-      <label>H <input id="gh" type="number" min="1" value="${frame.h}"></label>
-      <button id="gdel">Rahmen löschen</button>` : d ? `
-      <label>Typ <select id="type">${typeOpts}</select></label>
-      ${d.type === 'text' ? `
-      <label>Text <textarea id="widgettext" maxlength="500">${esc(d.text || '')}</textarea></label>` : `
-      <button id="pickkey">Button auswählen</button><span>${keySummary}</span>${d.type === 'popup' ? `
+      <label>Breite <input id="gw" type="number" min="1" value="${frame.w}"></label>
+      <label>Höhe <input id="gh" type="number" min="1" value="${frame.h}"></label>`;
+  } else if (d) {
+    title = TYPE_NAMES[d.type] + (d.key >= 0 ? ` · Taste ${Math.floor(d.key / surfaceCols)}/${d.key % surfaceCols}` : '');
+    body = `<label>Typ <select id="type">${typeOpts}</select></label>` + (d.type === 'text'
+      ? `<label>Text <textarea id="widgettext" maxlength="500">${esc(d.text || '')}</textarea></label>`
+      : `<button id="pickkey">Companion-Taste wählen …</button>${d.type === 'fader' ? '<button id="fsettings">Fader-Einstellungen …</button>' : ''}${d.type === 'popup' ? `
       <label>Ziel <select id="ptarget">${popOpts}</select></label>
       <label>Name <input id="plabel" type="text" maxlength="24" value="${esc(d.label || '')}" placeholder="Popup-Titel"></label>
-      <label>Farbe <input id="pcolor" type="color" value="${d.color || '#394049'}"></label>` : ''}`}
-      <button id="del">Löschen</button>` : 'Widget antippen zum Bearbeiten, ziehen zum Verschieben.'}
-    </div>`;
-  $('tgt').onchange = (e) => { editId = e.target.value; sel = -1; selFrame = -1; build(); };
-  if (isPop) {
-    $('ptitle').onchange = (e) => { g.title = e.target.value.trim().slice(0, 24) || editId; build(); };
-    $('pclose').onchange = (e) => { g.close = e.target.checked; };
-    $('pdel').onclick = () => delPopup(editId);
+      <label>Farbe <input id="pcolor" type="color" value="${d.color || '#394049'}"></label>` : ''}`);
   }
-  $('addb').onclick = () => add('button');
-  $('addf').onclick = () => add('fader');
-  $('addq').onclick = () => add('popup');
-  $('addtext').onclick = () => add('text');
-  $('drawframe').onclick = () => {
-    sel = -1;
-    if (d) {
-      g.groups.push({ title: '', x: d.x, y: d.y, w: d.w, h: d.h });
-    } else {
-      g.groups.push({ title: '', x: 0, y: 0, w: Math.min(8, g.cols), h: Math.min(8, g.rows) });
-    }
-    selFrame = g.groups.length - 1;
-    build();
-  };
+  ins.hidden = false;
+  ins.innerHTML = frame || d
+    ? `<div class="ihead"><b>${title}</b><span class="sp"></span><button id="${frame ? 'gdel' : 'del'}" class="danger">Löschen</button><button id="desel">Fertig</button></div><div class="bar fields">${body}</div>`
+    : '<p class="hint">Tippe ein Element an, um es zu bearbeiten. Ziehen verschiebt, die Ränder ändern die Größe. Auf einer leeren Stelle ziehen zeichnet einen Rahmen. Neue Elemente: „＋ Hinzufügen“. Mit Pfeiltasten verschiebst du das gewählte Element, mit Entf löschst du es.</p>';
+
+  $('tgt').onchange = (e) => { editId = e.target.value; sel = -1; selFrame = -1; toolMenu = null; build(); };
+  $('addmenu').onclick = () => { toolMenu = toolMenu === 'add' ? null : 'add'; renderTools(); };
+  $('areamenu').onclick = () => { toolMenu = toolMenu === 'area' ? null : 'area'; renderTools(); };
+  t.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { toolMenu = null; b.dataset.add === 'frame' ? addFrame() : add(b.dataset.add); }; });
   $('save').onclick = () => { socket.emit('layout:save', draft); layout = draft; stopEdit(); };
-  $('cancel').onclick = stopEdit;
+  $('cancel').onclick = leaveEdit;
   const fitAll = () => {
     g.widgets.forEach((w) => { w.w = Math.min(w.w, g.cols); w.h = Math.min(w.h, g.rows); w.x = Math.min(w.x, g.cols - w.w); w.y = Math.min(w.y, g.rows - w.h); });
-    (g.groups || []).forEach((frame) => { frame.w = Math.min(frame.w, g.cols); frame.h = Math.min(frame.h, g.rows); frame.x = Math.min(frame.x, g.cols - frame.w); frame.y = Math.min(frame.y, g.rows - frame.h); });
+    (g.groups || []).forEach((fr) => { fr.w = Math.min(fr.w, g.cols); fr.h = Math.min(fr.h, g.rows); fr.x = Math.min(fr.x, g.cols - fr.w); fr.y = Math.min(fr.y, g.rows - fr.h); });
   };
-  $('cols').onchange = (e) => { g.cols = Math.min(48, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
-  $('rows').onchange = (e) => { g.rows = Math.min(48, Math.max(1, +e.target.value || 1)); fitAll(); build(); };
+  if (toolMenu === 'area') {
+    // Menü bleibt beim Ändern bestehen, damit das Feld den Fokus behält und mehrfach hintereinander geändert werden kann
+    $('cols').onchange = (e) => { g.cols = Math.min(48, Math.max(1, +e.target.value || 1)); e.target.value = g.cols; fitAll(); build(true); };
+    $('rows').onchange = (e) => { g.rows = Math.min(48, Math.max(1, +e.target.value || 1)); e.target.value = g.rows; fitAll(); build(true); };
+    if (isPop) {
+      $('ptitle').onchange = (e) => { g.title = e.target.value.trim().slice(0, 24) || editId; build(); };
+      $('pclose').onchange = (e) => { g.close = e.target.checked; };
+      $('pdel').onclick = () => { toolMenu = null; delPopup(editId); };
+    }
+  }
+  if (frame || d) $('desel').onclick = () => { sel = -1; selFrame = -1; build(); };
   if (frame) {
     $('gtitle').onchange = (e) => { frame.title = e.target.value.trim().slice(0, 24); build(); };
     const frameSize = (e, f) => {
@@ -940,6 +979,7 @@ function renderTools() {
       $('widgettext').onchange = (e) => { d.text = e.target.value.slice(0, 500); build(); };
     } else {
       $('pickkey').onclick = () => openButtonPicker(d);
+      if (d.type === 'fader') $('fsettings').onclick = () => openFaderSettings(d);
     }
     if (d.type === 'popup') {
       $('ptarget').onchange = (e) => { d.popup = e.target.value; build(); };
@@ -950,6 +990,39 @@ function renderTools() {
   }
   fit();
 }
+
+// Menü schließt bei Tipp daneben; Tastatur: Esc, Entf, Pfeiltasten
+// Beim Antippen nur ausblenden, nicht neu aufbauen: Sonst wird der angetippte Button (z. B. Speichern) ersetzt und der Klick geht verloren.
+function closeMenu() {
+  toolMenu = null;
+  $('tools').querySelectorAll('.menu').forEach((m) => m.remove());
+  $('tools').querySelectorAll('.menubtn.on').forEach((b) => b.classList.remove('on'));
+}
+document.addEventListener('pointerdown', (e) => {
+  if (editing && toolMenu && !(e.target.closest && e.target.closest('.menu, .menubtn'))) closeMenu();
+}, true); // Capture: auch wenn ein Element (z. B. Größen-Griff) das Ereignis selbst abfängt
+addEventListener('keydown', (e) => {
+  if (!editing || (e.target.closest && e.target.closest('input, textarea, select'))) return;
+  if (!$('fader-dialog').hidden || !$('button-picker').hidden) return;
+  const g = tgt(), frame = selFrame >= 0 ? g.groups[selFrame] : null, d = g.widgets[sel], item = frame || d;
+  if (e.key === 'Escape') {
+    if (toolMenu) closeMenu(); else if (item) { sel = -1; selFrame = -1; build(); }
+    return;
+  }
+  if (!item) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    if (frame) { g.groups.splice(selFrame, 1); selFrame = -1; } else { g.widgets.splice(sel, 1); sel = -1; }
+    build();
+    return;
+  }
+  const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+  if (!dx && !dy) return;
+  e.preventDefault();
+  const n = { ...item, x: item.x + dx, y: item.y + dy };
+  const ok = frame ? n.x >= 0 && n.y >= 0 && n.x + n.w <= g.cols && n.y + n.h <= g.rows : free(n, sel);
+  if (ok) { item.x = n.x; item.y = n.y; build(); }
+});
 
 // ---------- Socket ----------
 socket.on('init', ({ columns, layout: l, keys: ks, online, variablesSupported: supported, remoteValues }) => {
