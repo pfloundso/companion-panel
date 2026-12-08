@@ -1270,12 +1270,12 @@ const toggleFs = () => {
 };
 if (kiosk) document.body.classList.add('kiosk');
 // Im Kiosk-Modus: linke obere Ecke 1,5 s gedrückt halten öffnet den Editor
-(() => {
+if (kiosk) (() => { // nur im Kiosk-Modus, sonst läge die Fläche über dem ✎-Knopf
   const zone = document.createElement('div');
   zone.style.cssText = 'position:fixed;top:0;left:0;width:64px;height:64px;z-index:40';
   let timer = 0;
   const stop = () => { clearTimeout(timer); timer = 0; };
-  zone.addEventListener('pointerdown', () => { if (!kiosk || editing) return; stop(); timer = setTimeout(() => { timer = 0; startEdit(); }, 1500); });
+  zone.addEventListener('pointerdown', () => { if (editing) return; stop(); timer = setTimeout(() => { timer = 0; startEdit(); }, 1500); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => zone.addEventListener(t, stop));
   document.body.appendChild(zone);
 })();
